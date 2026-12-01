@@ -70,7 +70,7 @@ BLOG_STATIC_DIR=_preview COMMENTS_PREVIEW=true node scripts/comments-server.js
 
 HTTPRoute는 `/api` 경로를 댓글 Service로 직접 전달하고 그 외 경로는 nginx Service로 전달한다. URI를 재작성하지 않으며 두 규칙은 같은 도메인과 요청 제한 정책을 사용한다. 두 Service의 포트는 80이며 댓글 Service는 Node.js의 3000 포트로 전달한다.
 
-이미지 선언 검사와 플랫폼 검사가 모두 통과하면 `home-platform`이 배포 PR을 `main`에 merge commit으로 자동 머지한다. Argo CD가 운영에 반영한다. 댓글·Like 데이터는 blog-comments에서 독립적으로 반영한다.
+`home-platform`은 배포 PR의 이미지 선언을 검증한 뒤 `main`에 merge commit으로 자동 머지한다. Argo CD가 운영에 반영한다. 댓글·Like 데이터는 blog-comments에서 독립적으로 반영한다.
 
 ### 버전과 커밋 메시지
 
