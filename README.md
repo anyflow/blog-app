@@ -56,13 +56,13 @@ BLOG_STATIC_DIR=_preview COMMENTS_PREVIEW=true node scripts/comments-server.js
 | 운영 도메인·Gateway·네임스페이스·댓글 환경변수 | [home-platform 배포 설정](https://github.com/anyflow/home-platform/tree/main/apps/blog-app) |
 | Obsidian 작성 도구 | [obsidian-common-ux](https://github.com/anyflow/obsidian-common-ux) |
 
-콘텐츠 저장소는 `blog/main`이 바뀌면 `content.lock`을 갱신하는 PR을 연다. GitHub Actions가 지정된 콘텐츠 커밋으로 사이트를 검증하고 PR이 `blog-app/main`에 머지되면 이미지를 발행한다. 소스 변경도 `blog-app/main`에서 발행한다. 발행에 성공하면 `vX.Y.Z` Git 태그를 만들고 home-platform에 이미지 버전 갱신 PR을 연다.
+콘텐츠 저장소는 `blog/main`이 바뀌면 `content.lock`을 갱신하는 PR을 연다. `blog-app`은 지정된 콘텐츠 커밋으로 사이트를 검증하고, 통과하면 PR을 `main`에 merge commit으로 자동 머지한다. `blog-app/main`에서 이미지를 발행하고 `vX.Y.Z` Git 태그를 만든 뒤 home-platform에 이미지 버전 갱신 PR을 연다.
 
 | Actions Secret | 사용처 | 권한 |
 | --- | --- | --- |
 | `GH_ACCESS_TOKEN` | `blog`의 콘텐츠 PR | `blog-app`의 브랜치·PR 쓰기 |
 | `BLOG_CONTENT_READ_KEY` | `blog-app`의 콘텐츠 checkout | `blog` 읽기 |
-| `GH_ACCESS_TOKEN` | `blog-app`의 운영 배포 PR | `home-platform`의 브랜치·PR 쓰기 |
+| `GH_ACCESS_TOKEN` | `blog-app`의 콘텐츠 PR 머지와 운영 배포 PR 생성 | `blog-app`의 머지, `home-platform`의 브랜치·PR 쓰기 |
 
 두 저장소의 `GH_ACCESS_TOKEN`에는 같은 공용 PAT를 등록한다. 복구 원본과 등록 위치는 [home-platform 자격증명 문서](https://github.com/anyflow/home-platform/blob/main/credentials/README.md)에 기록한다.
 
@@ -70,7 +70,7 @@ BLOG_STATIC_DIR=_preview COMMENTS_PREVIEW=true node scripts/comments-server.js
 
 HTTPRoute는 `/api` 경로를 댓글 Service로 직접 전달하고 그 외 경로는 nginx Service로 전달한다. URI를 재작성하지 않으며 두 규칙은 같은 도메인과 요청 제한 정책을 사용한다. 두 Service의 포트는 80이며 댓글 Service는 Node.js의 3000 포트로 전달한다.
 
-home-platform의 배포 PR이 머지되면 Argo CD가 운영에 반영한다. 댓글·Like 데이터는 blog-comments에서 독립적으로 반영한다.
+이미지 선언 검사와 플랫폼 검사가 모두 통과하면 `home-platform`이 배포 PR을 `main`에 merge commit으로 자동 머지한다. Argo CD가 운영에 반영한다. 댓글·Like 데이터는 blog-comments에서 독립적으로 반영한다.
 
 ### 버전과 커밋 메시지
 

@@ -1,0 +1,50 @@
+name: Merge verified blog content
+on:
+  workflow_run:
+    workflows: [Verify blog content]
+    types: [completed]
+    branches: [automation/blog-content]
+permissions:
+  pull-requests: read
+concurrency:
+  group: merge-blog-content
+  cancel-in-progress: false
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    env:
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Find the verified content PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=open -f base=main -f "head=$GITHUB_REPOSITORY_OWNER:automation/blog-content" |
+            jq -r --arg sha "$HEAD_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              .[] | select(.head.sha == $sha and .head.repo.full_name == $repo and .draft == false) | .number')
+          if [[ -z "$pr" ]]; then
+            exit 0
+          fi
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$pr/files" |
+            jq -e '[.[][] | .filename] == ["content.lock"]' >/dev/null
+          printf 'number=%s\n' "$pr" >> "$GITHUB_OUTPUT"
+      - name: Merge the verified commit
+        if: steps.pr.outputs.number != ''
+        env:
+          # A PAT merge triggers the existing Publish blog push workflow.
+          GH_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" \
+            -f "sha=$HEAD_SHA" -f merge_method=merge |
+            jq -e 'select(.merged == true)'
