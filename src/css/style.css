@@ -76,9 +76,9 @@ button:hover:not(.tag-filter),a.category-row:hover { background:var(--hover)}
 .card-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:16px}
 .card { position:relative; border-radius:4px; overflow:hidden; min-width:0; box-shadow:0 0 0 1px rgba(15,15,15,.1),0 2px 4px rgba(15,15,15,.1); display:flex; flex-direction:column}
 .card-link::after { content:""; position:absolute; inset:0; z-index:1 }
-.card-tags .tag-filter { position:relative; z-index:2 }
+.card-category a.tag,.card-tags .tag-filter { position:relative; z-index:2 }
 .tag-filter { text-align:left }
-.tag-filter:hover { text-decoration:underline }
+a.tag:hover,.tag-filter:hover { text-decoration:underline }
 .card:hover { background:var(--hover)}
 .card-preview { aspect-ratio:16/9; flex-shrink:0; overflow:hidden; background:var(--bg)}
 .card-preview>img { width:100%; height:100%; object-fit:cover; display:block}
