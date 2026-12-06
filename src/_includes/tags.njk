@@ -1,1 +1,11 @@
-{% macro tag(label, searchable=false) %}{% if searchable %}{% set display = label | replace(r/-/g, ' ') %}<button type="button" class="tag tag-filter" style="{{ (label | tagColor) | tagStyle }}" data-search-tag="{{ label | escape }}" aria-label="{{ display | escape }} 태그로 검색" aria-haspopup="dialog" aria-controls="search-dialog">{{ display | escape }}</button>{% else %}<span class="tag" style="{{ (label | tagColor) | tagStyle }}">{{ label | escape }}</span>{% endif %}{% endmacro %}
+{% macro tag(label, searchable=false, href="") -%}
+  {%- set style = (label | tagColor) | tagStyle -%}
+  {%- if searchable -%}
+    {%- set display = label | replace(r/-/g, ' ') -%}
+    <button type="button" class="tag tag-filter" style="{{ style }}" data-search-tag="{{ label | escape }}" aria-label="{{ display | escape }} 태그로 검색" aria-haspopup="dialog" aria-controls="search-dialog">{{ display | escape }}</button>
+  {%- elif href -%}
+    <a class="tag" href="{{ href | escape }}" style="{{ style }}">{{ label | escape }}</a>
+  {%- else -%}
+    <span class="tag" style="{{ style }}">{{ label | escape }}</span>
+  {%- endif -%}
+{%- endmacro %}

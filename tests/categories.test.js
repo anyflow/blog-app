@@ -4,9 +4,9 @@ function fixture(t){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'blog-categories-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  fs.mkdirSync(path.join(root,'_categories'));fs.mkdirSync(path.join(root,'_assets'));
  fs.writeFileSync(path.join(root,'_assets/category.svg'),'<svg xmlns="http://www.w3.org/2000/svg"></svg>');
- fs.writeFileSync(path.join(root,'index.md'),'---\ntitle: Home\npublish: true\n---\n\n## By Category\n\n<!-- blog:categories -->');
+ fs.writeFileSync(path.join(root,'index.md'),'---\ntitle: Home\npublish: true\n---\n\n## Recent Posts\n\n<!-- blog:recent -->\n\n## By Category\n\n<!-- blog:categories -->');
  fs.writeFileSync(path.join(root,'_categories/test.md'),'---\ntitle: Test\npublish: true\ncover: _assets/category.svg\nicon: 🎨\n---\n\n## Recent Posts\n\n<!-- blog:recent -->\n\n## Older Posts\n\n<!-- blog:older -->');
- for(let i=1;i<=13;i++)fs.writeFileSync(path.join(root,`post${i}.md`),`---\ntitle: Post ${i}\npublish: true\ncreated: 2026-01-${String(i).padStart(2,'0')}\ncategory: Test\n---\n\nBody.`);
+ for(let i=1;i<=13;i++)fs.writeFileSync(path.join(root,`post${i}.md`),`---\ntitle: Post ${i}\npublish: true\ncreated: 2026-01-${String(i).padStart(2,'0')}\ncategory: Test\ntags: [Test]\n---\n\nBody.`);
  fs.writeFileSync(path.join(root,'other.md'),'---\ntitle: Other\npublish: true\ncreated: 2026-02-01\ncategory: Other\n---\n\nBody.');return root;
 }
 function environment(root){
@@ -43,4 +43,18 @@ test('hidden notes remain private while the exact root and direct category Markd
  const root=fixture(t);fs.writeFileSync(path.join(root,'_private.md'),'---\ntitle: Private\npublish: true\n---\n');
  const content=loadContent(root);assert.equal(content.posts.length,14);assert.equal(content.categoryPages.length,1);assert.equal(require('../lib/content-layout').noteUrl('index.md'),'/');assert.equal(require('../lib/content-layout').noteUrl('_categories/test.md'),'/category/test');assert.equal(require('../lib/content-layout').noteUrl('blog.md'),'/blog');assert.throws(()=>require('../lib/content-layout').noteUrl('_categories/bad name.md'),/Invalid note path/);
  fs.writeFileSync(path.join(root,'_categories/duplicate.md'),'---\ntitle: Test\npublish: true\n---\n');assert.throws(()=>loadContent(root),/Duplicate category/);
+});
+test('category badges link to published category pages while tags remain search buttons',t=>{
+ const {env,data}=environment(fixture(t));
+ const context={...data,site:require('../src/_data/site.json')};
+ const home=env.renderString(fs.readFileSync('src/index.njk','utf8').replace(/^---[\s\S]*?---\n/,''),context);
+ const category=env.renderString(fs.readFileSync('src/_includes/category.njk','utf8').replace(/^---[\s\S]*?---\n/,''),{...context,categoryPage:data.categoryPages[0]});
+ const article=env.render('base.njk',{...context,post:data.posts.find(p=>p.category==='Test')});
+ for(const html of [home,category,article]){
+  assert.match(html,/<a class="tag" href="\/category\/test"[^>]*>Test<\/a>/);
+  assert.match(html,/<button type="button" class="tag tag-filter"[^>]*data-search-tag="test"/i);
+ }
+ assert.match(home,/<div class="card-category"><span class="tag"[^>]*>Other<\/span>/);
+ const other=env.render('base.njk',{...context,post:data.posts.find(p=>p.category==='Other')});
+ assert.match(other,/<div class="property-value"><span class="tag"[^>]*>Other<\/span>/);
 });
