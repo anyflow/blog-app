@@ -175,7 +175,12 @@
     });
     if(response.status===429){const error=new Error("요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.");error.status=429;throw error;}
     let result;
-    try { result = await response.json(); } catch { throw new Error('댓글 서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.'); }
+    try { result = await response.json(); }
+    catch {
+      const error = new Error('댓글 서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+      error.status = response.status;
+      throw error;
+    }
     if (!response.ok) {
       const error = new Error(result.message || '요청을 처리하지 못했습니다. 다시 시도해 주세요.');
       error.status = response.status;
@@ -511,20 +516,55 @@
     } else {
       const form = element('form', 'comments-admin-login'), label = element('label', 'comments-field'), token = element('input');
       token.type = 'password'; token.autocomplete = 'current-password'; token.required = true;
-      label.append(element('span', '', '관리자 인증 키'), token);
+      token.placeholder = '관리자 비밀번호';
+      label.append(element('span', '', '관리자 비밀번호'), token);
+      const status = element('p', 'comments-admin-status');
+      status.id = 'comments-admin-status';
+      status.setAttribute('role', 'status');
+      token.setAttribute('aria-describedby', status.id);
+      token.addEventListener('input', () => {
+        status.textContent = '';
+        token.removeAttribute('aria-invalid');
+      });
       const submit = element('button', 'comments-submit', '관리자 로그인');
       submit.type = 'submit';
-      form.append(label, submit);
-      form.addEventListener('submit', event => {
+      form.append(label, status, submit);
+      form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (!form.reportValidity()) return;
-        action(submit, async () => {
+        if (submit.disabled || !form.reportValidity()) return;
+        submit.disabled = true;
+        submit.textContent = '로그인 중…';
+        token.readOnly = true;
+        token.removeAttribute('aria-invalid');
+        status.textContent = '';
+        try {
           await request('/api/admin/login', 'POST', {token: token.value});
           identityEpoch++;
           token.value = '';
           await load();
-          adminTitle.focus({preventScroll: true});
-        });
+          if (snapshot.is_admin) adminTitle.focus({preventScroll: true});
+          else status.textContent = '관리자 세션을 확인하지 못했습니다. 새로고침 후 다시 확인해 주세요.';
+        } catch (error) {
+          if (error.status === 401) {
+            token.value = '';
+            token.setAttribute('aria-invalid', 'true');
+            status.textContent = '비밀번호가 올바르지 않습니다. 다시 입력해 주세요.';
+          } else if (error.status === 403) {
+            status.textContent = '이 주소에서는 관리자 로그인이 허용되지 않습니다.';
+          } else if (error.status === 429) {
+            status.textContent = error.message;
+          } else {
+            status.textContent = '로그인 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+          }
+        } finally {
+          token.readOnly = false;
+          submit.disabled = false;
+          submit.textContent = '관리자 로그인';
+          if (admin.open && status.textContent) {
+            if (token.getAttribute('aria-invalid') === 'true') token.focus({preventScroll: true});
+            form.scrollIntoView({block: 'nearest', behavior: 'instant'});
+          }
+        }
       });
       adminBody.append(form);
     }

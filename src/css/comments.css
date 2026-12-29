@@ -49,7 +49,20 @@ a.comment-author { text-decoration:underline; text-underline-offset:3px; text-de
 .comments-admin { margin-top:28px; border-top:1px solid var(--faint); padding-top:14px; color:var(--muted); font-size:12px }
 .comments-admin>summary { cursor:pointer; width:fit-content }
 .comments-admin-body { margin-top:12px }
-.comments-admin-login { max-width:380px }
+.comments-admin-login { --login-error:#b4232d; max-width:380px }
+[data-theme=dark] .comments-admin-login { --login-error:#ff969d }
+.comments-admin-login input:focus {
+  outline:none;
+  border-color:var(--active);
+  box-shadow:0 1px var(--active);
+}
+.comments-admin-login input[aria-invalid=true] {
+  border-color:var(--login-error);
+  box-shadow:0 1px var(--login-error);
+}
+.comments-admin-status { margin:0; color:var(--login-error); font-size:13px; line-height:1.55 }
+.comments-admin-status:not(:empty) { margin-top:8px }
+.comments-admin-login .comments-submit { margin-top:12px }
 .comments-moderation { display:flex; align-items:center; gap:8px }
 .comments-moderation input { width:auto }
 @media(max-width:600px) {
