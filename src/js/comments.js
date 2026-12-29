@@ -54,7 +54,12 @@
   if (!root) return;
   const postId = root.dataset.postId, expanded = new Set();
   let snapshot = null, activeEditor = null, pollTimer = null, pollFailures = 0, publicationPolls = 0, identityEpoch = 0;
-  const clientId = crypto.randomUUID(), sequences = new Map(), likeIntentions = new Map(), commentIntentions = new Map(), busyComments = new Set();
+  // HTTP previews on a LAN do not expose crypto.randomUUID().
+  function requestId() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  const clientId = requestId(), sequences = new Map(), likeIntentions = new Map(), commentIntentions = new Map(), busyComments = new Set();
   const failedRequests = new Map(), recoveredTasks = new Set(), publicationWaiting = new Set();
 
   function visibleSnapshot() {
@@ -219,7 +224,7 @@
       notice.textContent = '저장 중입니다.';
       render();
       if (restoreFocus) (commentId === null ? postLike : document.getElementById('comment-like-' + commentId))?.focus({preventScroll: true});
-      const payload = {post_id: postId, comment_id: commentId, liked: desired, request_id: crypto.randomUUID(), client_id: clientId, sequence};
+      const payload = {post_id: postId, comment_id: commentId, liked: desired, request_id: requestId(), client_id: clientId, sequence};
       const send = async () => {
         try {
           const result = await request('/api/likes', 'PUT', payload);
@@ -301,7 +306,7 @@
         if (!editing && comment) payload.parent_id = comment.id;
         if (editing) payload.expected_version = comment.version;
         const requestBody = JSON.stringify(payload);
-        if (result.requestBody !== requestBody) { result.requestId = crypto.randomUUID(); result.requestBody = requestBody; }
+        if (result.requestBody !== requestBody) { result.requestId = requestId(); result.requestBody = requestBody; }
         payload.request_id = result.requestId;
         const localId = editing ? comment.id : 'local-' + result.requestId;
         commentIntentions.set(localId, editing ? {patch: {body: submittedBody, saving: true}} : {comment: {
@@ -367,8 +372,8 @@
       const article = element('article', 'comment');
       article.id = 'comment-' + comment.id;
       article.tabIndex = -1;
+      if (row.depth) article.setAttribute('data-reply', '');
       article.style.setProperty('--comment-depth', Math.min(row.depth, 2));
-      article.style.setProperty('--comment-depth-mobile', Math.min(row.depth, 1));
       const header = element('header', 'comment-header');
       const authorLink = safeAuthorLink(comment.author.link), author = element(authorLink ? 'a' : 'strong', 'comment-author', comment.author.name);
       if (authorLink) {
@@ -419,7 +424,7 @@
           const remove = button('삭제', () => action(remove, async () => {
             if (!confirm('댓글을 삭제할까요? 답글은 유지됩니다.')) return;
             if (activeEditor?.target === comment.id) activeEditor = null;
-            const payload = {post_id: postId, request_id: crypto.randomUUID(), expected_version: comment.version};
+            const payload = {post_id: postId, request_id: requestId(), expected_version: comment.version};
             busyComments.add(comment.id);
             commentIntentions.set(comment.id, {patch: {status: 'deleted'}});
             notice.textContent = '저장 중입니다.';
@@ -446,7 +451,7 @@
         }
         if (snapshot.is_admin && comment.status === 'pending') {
           const approve = button('승인', () => action(approve, async () => {
-            update(await request('/api/admin/comments/' + encodeURIComponent(comment.id) + '/approve', 'POST', {post_id: postId, request_id: crypto.randomUUID()}));
+            update(await request('/api/admin/comments/' + encodeURIComponent(comment.id) + '/approve', 'POST', {post_id: postId, request_id: requestId()}));
             showTasks();
             document.getElementById('comment-' + comment.id)?.focus({preventScroll: true});
           }));
@@ -492,7 +497,7 @@
       input.addEventListener('change', () => {
         const desired = input.checked;
         action(input, async () => {
-          try { const response = await request('/api/admin/settings', 'PUT', {moderation: desired, post_id: postId, request_id: crypto.randomUUID()}); update(response); }
+          try { const response = await request('/api/admin/settings', 'PUT', {moderation: desired, post_id: postId, request_id: requestId()}); update(response); }
           catch (error) { input.checked = !desired; throw error; }
         });
       });
@@ -532,7 +537,8 @@
     composer.submit.disabled = Boolean(composer.inFlight);
     updateIdentity(composer);
     if (activeEditor) { updateIdentity(activeEditor); activeEditor.submit.disabled = Boolean(activeEditor.inFlight); }
-    count.textContent = visible.comments.filter(comment => comment.status !== 'deleted').length + '개 댓글';
+    count.textContent = visible.comments.filter(comment => comment.status !== 'deleted').length;
+    count.setAttribute('aria-label', '댓글 ' + count.textContent + '개');
     postLike.disabled = false;
     updateLike(postLike, null, visible.post_likes, visible.post_liked);
     renderList();

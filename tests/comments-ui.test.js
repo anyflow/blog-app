@@ -55,7 +55,7 @@ function fixture(initial, options = {}) {
     if (result instanceof Error) throw result;
     return {ok: !result.error, status:result.httpStatus, json: async () => {if(result.nonJson)throw new SyntaxError('not JSON');return result;}};
   };
-  vm.runInNewContext(source, {document, URL, fetch, crypto, location: options.hostname ? {hostname:options.hostname} : undefined, AbortSignal, confirm: () => true, setTimeout: fn => {const id=++timerId; timers.set(id,fn); return id;}, clearTimeout: id => timers.delete(id)});
+  vm.runInNewContext(source, {document, URL, fetch, crypto: options.crypto || crypto, location: options.hostname ? {hostname:options.hostname} : undefined, AbortSignal, confirm: () => true, setTimeout: fn => {const id=++timerId; timers.set(id,fn); return id;}, clearTimeout: id => timers.delete(id)});
   const ready = async () => { await new Promise(resolve => setImmediate(resolve)); };
   return {root, document, requests, responses, ready, timers, tick: async () => {const [id,fn]=timers.entries().next().value || []; if(fn){timers.delete(id); await fn(); await ready();}}, all: () => all(root), find: name => all(root).find(node => node.className === name)};
 }
@@ -372,4 +372,17 @@ test('comment URLs become safe links while text, punctuation and HTML stay intac
   assert.deepEqual(links.map(n=>n.href),['https://example.com/a_(b)?x=1&y=2','https://www.example.org/path','http://example.net/']);
   for(const link of links){assert.equal(link.target,'_blank');assert.equal(link.rel,'nofollow ugc noopener noreferrer');}
   assert.ok(!f.all().some(n=>n.tagName==='img'||n.tagName==='script'));
+});
+
+test('LAN HTTP preview can load and submit a like without crypto.randomUUID', async () => {
+  const f = fixture(snapshot([]), {hostname:'192.0.2.1', crypto:{getRandomValues:bytes=>crypto.randomFillSync(bytes)}});
+  await f.ready();
+  assert.equal(f.find('comments-count').getAttribute('aria-label'),'댓글 0개');
+  f.responses.push({...snapshot([]),post_likes:1,post_liked:true});
+  f.find('comments-like').events.click();
+  await f.ready();
+  const {client_id,request_id}=f.requests.find(r=>r.url==='/api/likes').body;
+  assert.match(client_id,/^[a-f0-9]{32}$/);
+  assert.match(request_id,/^[a-f0-9]{32}$/);
+  assert.notEqual(request_id,client_id);
 });

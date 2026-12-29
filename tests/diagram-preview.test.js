@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-test('card diagrams use 60% scale and keep node focus; article diagrams keep responsive sizing',async()=>{
+test('card diagrams scale the 344px crop with the tile and center the nearest node',async()=>{
  const source=fs.readFileSync('src/js/main.js','utf8'),start=source.indexOf('function drawGraphs()'),end=source.indexOf('\nif(graphSources.length)',start),themes=[],rendered=[];
  function node(card,hidden=false){
   const drawing={viewBox:{baseVal:{width:960,height:1400}},style:{},querySelectorAll:()=>[{getBoundingClientRect:()=>({left:-150,top:-100,width:120,height:60})},{getBoundingClientRect:()=>({left:300,top:75,width:100,height:50})}]};
@@ -10,10 +10,14 @@ test('card diagrams use 60% scale and keep node focus; article diagrams keep res
   graphSources:[card,article,later].map((node,i)=>({node,source:'diagram-'+i})),
   graphRenderer:{engine:{initialize:options=>themes.push(options.theme),render:async(id,source)=>{rendered.push(source);return {svg:'<svg></svg>'};}}}};
  vm.runInNewContext(source.slice(start,end),context);context.drawGraphs();await context.graphDraw;
- assert.equal(card.drawing.style.width,'576px');assert.equal(card.drawing.style.height,'840px');
- assert.deepEqual(article.drawing.style,{});assert.equal(card.drawing.style.transform,'translate(-172.5px, 0px)');assert.equal(card.dataset.processed,'true');assert.equal(later.dataset.processed,undefined);
+ // At the original card width the diagram still uses 60% of its viewBox.
+ const pixels=(length,width)=>{assert.match(length,/cqw$/);return Math.round(parseFloat(length)*width/100);};
+ assert.equal(pixels(card.drawing.style.width,344),576);
+ assert.equal(pixels(card.drawing.style.height,344),840);
+ assert.equal(pixels(card.drawing.style.width,86),144);
+ assert.deepEqual(article.drawing.style,{});assert.equal(card.drawing.style.transform,'translate('+(-172.5*100/355)+'cqw, 0cqw)');assert.equal(card.dataset.processed,'true');assert.equal(later.dataset.processed,undefined);
  later.hidden=false;later.drawing.querySelectorAll=()=>[];context.root.dataset.theme='dark';context.drawGraphs();await context.graphDraw;
- assert.equal(later.drawing.style.width,'576px');assert.equal(later.drawing.style.height,'840px');
+ assert.equal(pixels(later.drawing.style.width,344),576);assert.equal(pixels(later.drawing.style.height,344),840);
  assert.deepEqual(article.drawing.style,{});assert.equal(later.drawing.style.transform,undefined);assert.deepEqual(themes,['default','dark']);
  assert.deepEqual(rendered,['diagram-0','diagram-1','diagram-0','diagram-1','diagram-2']);
 });

@@ -1,0 +1,48 @@
+{% from "icon.njk" import icon %}
+{% from "tags.njk" import tag %}
+
+{% macro entry(item, key, expanded=false, hidden=false, profile=false) %}
+<article class="card"{% if hidden %} hidden{% endif %}>
+  <div class="card-row">
+    <a class="card-preview{% if item.thumbnailDiagram and not item.thumbnail %} diagram-preview{% elif not item.thumbnail %} text-preview{% endif %}" href="{{ item.url | escape }}" tabindex="-1" aria-hidden="true">
+      {% if item.thumbnail %}<img src="{{ item.thumbnail | escape }}" alt="" loading="lazy">
+      {% elif item.thumbnailDiagram %}<pre class="mermaid">{{ item.thumbnailDiagram | escape }}</pre>
+      {% else %}{{ item.preview | safe }}{% endif %}
+    </a>
+    <div class="post-meta">
+      <time datetime="{{ item.date }}">{{ item.date | replace("-", ".") }}</time>
+      {% if item.category %}<div class="card-category">{{ tag(site.categoryLabels[item.category] or item.category, href=categoryUrls[item.category]) }}</div>{% endif %}
+    </div>
+    <h3 class="card-title"><a class="card-link" href="{{ item.url | escape }}">{{ icon(item) }}<span>{{ item.title | escape }}</span></a></h3>
+    <button type="button" class="chevron" aria-label="{{ item.title | escape }} 미리보기" aria-controls="{{ key }}" aria-expanded="{{ 'true' if expanded else 'false' }}">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path d="m3.5 6.5 5.5 5.5 5.5-5.5"/></svg>
+    </button>
+    {% if item.tags.length %}<div class="card-tags">{% for name in item.tags %}{{ tag(name,true) }}{% endfor %}</div>{% endif %}
+  </div>
+  <div class="card-note" id="{{ key }}"{% if not expanded %} hidden{% endif %}>
+    {% if item.summary %}<p>{{ (item.summary if profile else item.excerpt or item.summary) | escape }}</p>{% endif %}
+    <a class="read-link" href="{{ item.url | escape }}">계속 읽기 →</a>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro more(id, total, limit, label) %}
+{% if total > limit %}
+<button class="load-more" data-load-more="{{ id }}" type="button" aria-controls="{{ id }}" aria-label="{{ label | escape }} 더 보기">
+  더 보기 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v15M4 11l6 6 6-6"/></svg>
+  <span class="quantity"><span data-visible-count>{{ limit }}</span> / {{ total }}</span>
+</button>
+{% endif %}
+{% endmacro %}
+
+{% macro rows(items, id, limit, label) %}
+<div id="{{ id }}">
+  {% for item in items %}
+  <a class="category-row" href="{{ item.url | escape }}"{% if loop.index > limit %} hidden{% endif %}>
+    <time datetime="{{ item.date }}">{{ item.date | replace("-", ".") }}</time>
+    <span class="row-title">{{ icon(item) }}{{ item.title | escape }}</span>
+  </a>
+  {% endfor %}
+</div>
+{{ more(id, items.length, limit, label) }}
+{% endmacro %}

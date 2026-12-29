@@ -1,0 +1,124 @@
+/* Authored sections */
+.home-content { padding-bottom:40px }
+:where(.home-content) :where(h2,h3,p) { margin:0 }
+.home-content>.page-title { margin:0; padding:18px 0 36px }
+.home-content>.page-title:has(+.home-markdown) { padding-bottom:0 }
+.page-title+.home-markdown { padding:14px 0 36px; font-size:var(--summary-size); line-height:var(--summary-leading); color:var(--body); text-wrap:pretty }
+.home-content>section+section,.page-title+:is(.recent,.category-section) { border-top:1px solid var(--faint) }
+.section-block { display:grid; grid-template-columns:22.4% minmax(0,1fr); padding:39px 0 37px; align-items:start }
+.profile:first-child { padding-top:19px }
+.recent { padding-bottom:26px }
+.section-heading { padding-right:30px }
+.section-heading h2 { font-size:clamp(23px,2.1vw,28px); font-weight:670; line-height:1.27; letter-spacing:-.045em; text-wrap:balance }
+.section-heading p { font-size:14px; line-height:1.6; color:var(--muted); margin-top:11px; text-wrap:pretty }
+.section-body { min-width:0 }
+.section-body:only-child { grid-column:1/-1 }
+:is(.recent,.category-section) .section-heading { position:sticky; top:30px }
+.category-index { display:flex; align-items:start; flex-direction:column; gap:9px; color:var(--muted); font-size:14.5px; margin-top:28px }
+.category-index a[aria-current] { color:var(--active); font-weight:630 }
+.intro-divider { margin:24px 0 20px; border:0; border-top:1px solid var(--faint) }
+.profile .section-body>p { font-size:16px; line-height:1.7; color:var(--body); text-wrap:pretty; letter-spacing:-.022em }
+.profile-links { display:flex; align-items:center; flex-wrap:wrap; list-style:none; margin:14px 0 0; gap:9px 1.2vw; padding:0; color:var(--muted); font-size:13.5px; line-height:1.5 }
+.profile-links li { display:flex; align-items:center; gap:6px }
+.profile-links code { font:inherit }
+.profile-links img { height:15px; width:15px; object-fit:contain }
+[data-theme=dark] .profile-links img[src$="/github.svg"] { filter:invert(1) }
+
+/* Profile and recent posts share a row, but only the first recent post gets a larger heading. */
+.card { --tile:clamp(136px,11.85vw,156px); --gap:clamp(19px,1.85vw,26px) }
+#recent-cards { --spacing:12px }
+#recent-cards .card+.card { margin-top:var(--spacing); border-top:1px solid var(--faint); padding-top:calc(var(--spacing) - 1px) }
+.card-row {
+  display:grid; grid-template-columns:var(--tile) minmax(0,1fr) 36px;
+  grid-template-areas:"art meta toggle" "art title toggle" "art tags tags";
+  align-items:center; column-gap:var(--gap); row-gap:4px;
+}
+.card-row>* { min-width:0 }
+.card-row .post-meta { grid-area:meta; gap:11px; line-height:1.4; font-size:13px }
+.card-category { display:inline-flex; align-items:center; gap:inherit; letter-spacing:-.01em }
+.card-category::before { content:""; background:var(--faint); height:11px; width:1px }
+.card-title { grid-area:title; font-size:19px; font-weight:570; line-height:1.39; letter-spacing:-.032em; text-wrap:pretty }
+.card-title :is(.visual-icon,.visual-icon-text) { margin-right:.43em; font-size:1.03em }
+.chevron { grid-area:toggle; display:flex; justify-self:end; justify-content:end; align-items:center; height:42px; width:36px; color:var(--muted) }
+.chevron svg { width:16px; height:16px; stroke-width:1.5 }
+.chevron[aria-expanded=true] svg { transform:rotate(180deg) }
+#recent-cards>.card:first-child:has([aria-expanded=true]) :is(time,.chevron) { color:var(--active); font-weight:570 }
+#recent-cards>.card:first-child:has([aria-expanded=true]) .card-title { font-size:clamp(23px,2vw,27px); font-weight:670; letter-spacing:-.04em; line-height:1.37 }
+.card-tags { grid-area:tags }
+.card-note { padding:13px 33px 3px calc(var(--tile) + var(--gap)) }
+.card-note p { font-size:var(--summary-size); line-height:var(--summary-leading); color:var(--body); text-wrap:pretty; margin-bottom:14px }
+.profile .card-note p { white-space:pre-line }
+.read-link { display:inline-block; font-weight:580; color:var(--link); font-size:14px; line-height:1.6 }
+.card-preview { grid-area:art; display:block; position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; align-self:start; container-type:inline-size; background:var(--bg) }
+.card-preview>img { display:block; width:100%; height:100%; position:absolute; inset:0; object-fit:cover; object-position:center }
+.text-preview { letter-spacing:normal; word-break:normal }
+.text-preview>* { font-size:3.49cqw; line-height:1.5; margin:0 1.74cqw 3.49cqw; padding:.58cqw }
+.text-preview h2 { font-size:6.54cqw; line-height:1.3; margin-top:8.72cqw }
+.text-preview h3 { font-size:5.23cqw; line-height:1.3; margin-top:6.98cqw }
+.text-preview :is(ol,ul) { padding-left:10cqw }
+.text-preview :is(img,.mermaid) { display:none }
+
+/* Dated lists */
+.category-heading { display:flex; gap:14px; align-items:baseline; line-height:1.4; letter-spacing:-.035em; font-size:22.5px; font-weight:640; padding-bottom:13px }
+.category-count,.quantity { font-size:14px; color:var(--muted); font-weight:440; letter-spacing:0 }
+.category-group:not(:last-child) { padding-bottom:14px; border-bottom:1px solid var(--faint) }
+.category-group+.category-group { margin-top:22px }
+.category-row { display:grid; align-items:first baseline; grid-template-columns:101px minmax(0,1fr); column-gap:12px }
+.category-row time { color:var(--muted); font-size:13.5px; letter-spacing:.005em }
+.row-title { font-size:var(--summary-size); line-height:var(--summary-leading); font-weight:445; letter-spacing:-.025em; text-wrap:pretty }
+.row-title :is(.visual-icon,.visual-icon-text) { font-size:.97em; margin-right:.55em }
+.category-row:hover .row-title { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.22em }
+.load-more { display:flex; align-items:center; gap:7px; min-height:42px; margin-top:10px; width:100%; font-size:14.5px; font-weight:560; color:var(--active) }
+.load-more svg { width:15px; height:15px }
+.quantity { margin-left:auto; font-size:13px }
+
+@media(min-width:601px) and (max-width:800px) {
+  .section-heading { padding-right:14px }
+  .section-heading h2 { font-size:21px }
+  .card { --tile:clamp(92px,15vw,120px); --gap:14px }
+}
+@media(max-width:600px) {
+  .home-content { padding-bottom:48px }
+  .home-content>.page-title { padding:16px 0 24px }
+  .page-title+.home-markdown { padding:11px 0 24px }
+  .section-block { display:block; padding:26px 0 }
+  .profile:first-child { padding-top:16px }
+  .recent { padding-bottom:19px }
+  .section-heading { padding:0; margin-bottom:15px }
+  .section-heading h2 { font-size:21px; letter-spacing:-.035em }
+  .section-heading p { margin-top:4px; font-size:13px }
+  :is(.recent,.category-section) .section-heading { position:static }
+  .category-index { display:none }
+  .section-heading:has(.category-index) { margin-bottom:27px }
+  .intro-divider { margin:17px 0 16px }
+  .profile .section-body>p { font-size:15.5px; text-wrap:balance }
+  .profile-links { font-size:13px; gap:9px 14px; margin-top:13px }
+  .profile-links img { width:14px; height:14px }
+  #recent-cards { --spacing:10px }
+  .card { --tile:clamp(77px,23.6vw,98px); --gap:10px }
+  .card-row { grid-template-columns:var(--tile) minmax(0,1fr) 21px; grid-template-areas:"art title toggle" "art meta toggle" "tags tags tags"; row-gap:5px }
+  .card-preview { align-self:center }
+  .card-title { align-self:end; line-height:1.4; font-size:16px; font-weight:550 }
+  .card-title :is(.visual-icon,.visual-icon-text) { font-size:.99em; margin-right:.32em }
+  #recent-cards>.card:first-child:has([aria-expanded=true]) .card-title { font-size:18px }
+  .card-row .post-meta { font-size:12px; gap:1px 8px; align-self:start; flex-wrap:wrap }
+  .chevron { width:32px; height:44px }
+  .card-tags { margin-top:4px }
+  .card-note { padding:8px 0 0 }
+  .card-note p { margin-bottom:12px }
+  .read-link { font-size:13.5px }
+  .category-heading { font-size:18px; gap:10px; padding-bottom:6px }
+  .category-count { font-size:13px }
+  .category-group:not(:last-child) { padding-bottom:9px }
+  .category-group+.category-group { margin-top:16px }
+  .category-row { grid-template-columns:79px minmax(0,1fr); column-gap:11px }
+  .category-row time,.quantity { font-size:12px }
+  .load-more { min-height:44px; margin-top:6px; font-size:14px }
+}
+@media(max-width:355px) {
+  .profile-links { font-size:12px; gap:9px 10px }
+  .profile-links img { width:12px; height:12px }
+  .category-row { grid-template-columns:74px minmax(0,1fr); column-gap:8px }
+  #recent-cards>.card:first-child:has([aria-expanded=true]) .card-title { font-size:16.7px }
+  .card-row .post-meta { font-size:11.5px; gap:1px 6px }
+}

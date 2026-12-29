@@ -8,6 +8,13 @@
     "anyflow.net",
     "www.anyflow.net"
   ],
+  "categoryLabels": {
+    "as 음악인": "음악",
+    "as Software Engineer": "소프트웨어",
+    "예술/인문 소감": "예술·인문",
+    "自省(Introspection) / 세상살이": "세상살이",
+    "프로젝트s": "프로젝트"
+  },
   "categoryOrder": [
     "as 음악인",
     "as Software Engineer",

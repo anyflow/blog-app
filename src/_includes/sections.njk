@@ -1,0 +1,29 @@
+{% from "list-items.njk" import entry, rows with context %}
+{% for section in sections %}
+<section class="{{ section.className }}{% if section.heading %} section-block{% endif %}"{% if section.id %} aria-labelledby="{{ section.id | escape }}"{% endif %}>
+  {% if section.heading %}
+  <div class="section-heading">
+    {{ section.heading | safe }}
+    {{ section.description | safe }}
+    {% if section.id == 'by-category' %}
+    <nav class="category-index" aria-label="카테고리별 글 목록">
+      {% for group in categories %}<a href="#group-{{ loop.index }}">{{ (site.categoryLabels[group.name] or group.name) | escape }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="section-body">
+    {% if section.profile %}
+      {{ entry(section.profile, "profile-summary-" ~ loop.index, true, false, true) }}
+      <hr class="intro-divider">
+    {% endif %}
+    {% for part in section.parts %}
+      {% if part.kind == "html" %}{{ part.html | safe }}
+      {% elif part.kind == "recent" %}{% include "home-recent.njk" %}
+      {% elif part.kind == "categories" %}{% include "home-categories.njk" %}
+      {% elif part.kind == "older" %}{{ rows(categoryPage.older, "older-posts", 50, "이전 글") }}
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}

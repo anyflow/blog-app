@@ -5,7 +5,7 @@ function fixture(t){
  fs.mkdirSync(path.join(root,'_categories'));fs.mkdirSync(path.join(root,'_assets'));
  fs.writeFileSync(path.join(root,'_assets/category.svg'),'<svg xmlns="http://www.w3.org/2000/svg"></svg>');
  fs.writeFileSync(path.join(root,'index.md'),'---\ntitle: Home\npublish: true\n---\n\n## Recent Posts\n\n<!-- blog:recent -->\n\n## By Category\n\n<!-- blog:categories -->');
- fs.writeFileSync(path.join(root,'_categories/test.md'),'---\ntitle: Test\npublish: true\ncover: _assets/category.svg\nicon: 🎨\n---\n\n## Recent Posts\n\n<!-- blog:recent -->\n\n## Older Posts\n\n<!-- blog:older -->');
+ fs.writeFileSync(path.join(root,'_categories/test.md'),'---\ntitle: Test\npublish: true\ncover: _assets/category.svg\nicon: 🎨\n---\n\nTest introduction.\n\n## Recent Posts\n\n<!-- blog:recent -->\n\n## Older Posts\n\n<!-- blog:older -->');
  for(let i=1;i<=13;i++)fs.writeFileSync(path.join(root,`post${i}.md`),`---\ntitle: Post ${i}\npublish: true\ncreated: 2026-01-${String(i).padStart(2,'0')}\ncategory: Test\ntags: [Test]\n---\n\nBody.`);
  fs.writeFileSync(path.join(root,'other.md'),'---\ntitle: Other\npublish: true\ncreated: 2026-02-01\ncategory: Other\n---\n\nBody.');return root;
 }
@@ -25,17 +25,19 @@ test('category HTML has cover, icon, linked entry points, two sections, no prope
  const root=fixture(t),{env,data}=environment(root),page=data.categoryPages[0],context={...data,site:require('../src/_data/site.json'),categoryPage:page};
  const body=env.renderString(fs.readFileSync('src/_includes/category.njk','utf8').replace(/^---[\s\S]*?---\n/,''),context),html=env.render('base.njk',{...context,content:body});
  assert.match(html,/<title>Test<\/title>/);assert.match(html,/class="page-cover"/);assert.match(html,/class="page-icon"/);assert.match(html,/href="https:\/\/www.anyflow.net\/category\/test"/);
- assert.match(html,/<span class="category-crumb" title="Test" aria-current="page">[\s\S]*?<span class="visual-icon-text">🎨<\/span>[\s\S]*?<span>Test<\/span><\/span>/);
+ assert.match(html,/<div class="page-icon"><span class="visual-icon-text">🎨<\/span>/);
+ assert.match(html,/<h1 class="page-title">Test<\/h1>[\s\S]*?Test introduction\.[\s\S]*?id="recent"[\s\S]*?id="older"/);
+ assert.equal((body.match(/aria-expanded="true"/g)||[]).length,1);
  assert.equal((body.match(/class="card"/g)||[]).length,10);assert.equal((body.match(/class="category-row"/g)||[]).length,3);assert.doesNotMatch(body,/data-load-more="recent-cards"/);
  assert.doesNotMatch(html,/class="properties"|id="comments"|\/js\/comments.js|name="robots" content="noindex"/);
  const article=env.render('base.njk',{...data,site:context.site,post:data.posts.find(p=>p.category==='Test'),content:''});assert.match(article,/<a class="category-crumb" href="\/category\/test"/);assert.match(article,/<a class="category-crumb"[^>]*>[\s\S]*?<span class="visual-icon-text">🎨<\/span>[\s\S]*?<span>Test<\/span><\/a>/);
  assert.match(article,/<a class="site-logo" href="\/"/);
- assert.match(article,/<span class="post-crumb" aria-current="page">/);assert.doesNotMatch(article,/<a class="post-crumb"/);
+ assert.match(article,/<h1 class="page-title">Post \d+<\/h1>/);assert.match(article,/href="\/#by-category" title="카테고리"/);
  assert.doesNotMatch(html,/<a class="category-crumb"/);
- const home=env.render('base.njk',{...data,site:context.site,content:''});assert.match(home,/<span class="site-logo" aria-current="page">/);assert.doesNotMatch(home,/<a class="site-logo"/);
+ const home=env.render('base.njk',{...data,site:context.site,content:''});assert.match(home,/<h1 class="site-logo">/);assert.doesNotMatch(home,/<a class="site-logo"/);
 
- const categories=env.renderString('{% from "icon.njk" import icon %}{% include "home-categories.njk" %}',context);assert.match(categories,/<a class="category-label" href="\/category\/test">Test<\/a>/);assert.match(categories,/<h4 class="category-heading">[\s\S]*?<span class="visual-icon-text">🎨<\/span>/);
- page.iconImage="/assets/category.svg";page.iconIsImage=true;const imageHtml=env.render("base.njk",{...context,content:""});assert.match(imageHtml,/<span class="category-crumb"[^>]*>[\s\S]*?<img class="visual-icon" src="\/assets\/category.svg"/);
+ const categories=env.renderString('{% from "icon.njk" import icon %}{% include "home-categories.njk" %}',context);assert.match(categories,/<a class="category-label" href="\/category\/test">Test<\/a>/);assert.match(categories,/<h3 class="category-heading">[\s\S]*?<span class="visual-icon-text">🎨<\/span>/);
+ page.iconImage="/assets/category.svg";page.iconIsImage=true;const imageHtml=env.render("base.njk",{...context,content:""});assert.match(imageHtml,/<div class="page-icon"><img class="visual-icon visual-icon-large" src="\/assets\/category.svg"/);
  const sitemap=env.renderString(fs.readFileSync('src/sitemap.njk','utf8').replace(/^---[\s\S]*?---\n/,''),context);assert.match(sitemap,/<loc>https:\/\/www.anyflow.net\/category\/test<\/loc>/);
  assert.doesNotMatch(data.rss,/<link>https:\/\/www.anyflow.net\/category\/test<\/link>/);
 });
@@ -44,17 +46,20 @@ test('hidden notes remain private while the exact root and direct category Markd
  const content=loadContent(root);assert.equal(content.posts.length,14);assert.equal(content.categoryPages.length,1);assert.equal(require('../lib/content-layout').noteUrl('index.md'),'/');assert.equal(require('../lib/content-layout').noteUrl('_categories/test.md'),'/category/test');assert.equal(require('../lib/content-layout').noteUrl('blog.md'),'/blog');assert.throws(()=>require('../lib/content-layout').noteUrl('_categories/bad name.md'),/Invalid note path/);
  fs.writeFileSync(path.join(root,'_categories/duplicate.md'),'---\ntitle: Test\npublish: true\n---\n');assert.throws(()=>loadContent(root),/Duplicate category/);
 });
-test('category badges link to published category pages while tags remain search buttons',t=>{
+test('category labels link to published category pages while tags remain search buttons',t=>{
  const {env,data}=environment(fixture(t));
  const context={...data,site:require('../src/_data/site.json')};
  const home=env.renderString(fs.readFileSync('src/index.njk','utf8').replace(/^---[\s\S]*?---\n/,''),context);
  const category=env.renderString(fs.readFileSync('src/_includes/category.njk','utf8').replace(/^---[\s\S]*?---\n/,''),{...context,categoryPage:data.categoryPages[0]});
  const article=env.render('base.njk',{...context,post:data.posts.find(p=>p.category==='Test')});
- for(const html of [home,category,article]){
+ assert.match(article,/<a class="category-crumb" href="\/category\/test"[^>]*>[\s\S]*?<span>Test<\/span><\/a>/);
+ assert.match(article,/<button type="button" class="tag tag-filter"[^>]*data-search-tag="test"/i);
+ for(const html of [home,category]){
   assert.match(html,/<a class="tag" href="\/category\/test"[^>]*>Test<\/a>/);
   assert.match(html,/<button type="button" class="tag tag-filter"[^>]*data-search-tag="test"/i);
  }
  assert.match(home,/<div class="card-category"><span class="tag"[^>]*>Other<\/span>/);
  const other=env.render('base.njk',{...context,post:data.posts.find(p=>p.category==='Other')});
- assert.match(other,/<div class="property-value"><span class="tag"[^>]*>Other<\/span>/);
+ assert.match(other,/<span class="category-crumb" title="Other">Other<\/span>/);
+ assert.doesNotMatch(other,/<a class="category-crumb"/);
 });
