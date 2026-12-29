@@ -7,7 +7,7 @@
     {{ section.description | safe }}
     {% if section.id == 'by-category' %}
     <nav class="category-index" aria-label="카테고리별 글 목록">
-      {% for group in categories %}<a href="#group-{{ loop.index }}">{{ (site.categoryLabels[group.name] or group.name) | escape }}</a>{% endfor %}
+      {% for group in categories %}<a href="#group-{{ loop.index }}">{{ group.name | escape }}</a>{% endfor %}
     </nav>
     {% endif %}
   </div>

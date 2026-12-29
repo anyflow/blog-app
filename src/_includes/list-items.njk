@@ -11,7 +11,7 @@
     </a>
     <div class="post-meta">
       <time datetime="{{ item.date }}">{{ item.date | replace("-", ".") }}</time>
-      {% if item.category %}<div class="card-category">{{ tag(site.categoryLabels[item.category] or item.category, href=categoryUrls[item.category]) }}</div>{% endif %}
+      {% if item.category %}<div class="card-category">{{ tag(item.category, href=categoryUrls[item.category]) }}</div>{% endif %}
     </div>
     <h3 class="card-title"><a class="card-link" href="{{ item.url | escape }}">{{ icon(item) }}<span>{{ item.title | escape }}</span></a></h3>
     <button type="button" class="chevron" aria-label="{{ item.title | escape }} 미리보기" aria-controls="{{ key }}" aria-expanded="{{ 'true' if expanded else 'false' }}">

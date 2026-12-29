@@ -63,3 +63,17 @@ test('category labels link to published category pages while tags remain search 
  assert.match(other,/<span class="category-crumb" title="Other">Other<\/span>/);
  assert.doesNotMatch(other,/<a class="category-crumb"/);
 });
+
+test('the navigation, recent posts and article use the original category names',t=>{
+ const {env,data}=environment(fixture(t)),site=require('../src/_data/site.json');
+ const categories=site.categoryOrder.map((name,i)=>({name,url:'/category/'+i,posts:[{...data.posts[0],category:name}]}));
+ const categoryUrls=Object.fromEntries(categories.map(group=>[group.name,group.url]));
+ const context={...data,site,categories,categoryUrls,posts:categories.flatMap(group=>group.posts)};
+ const home=env.renderString(fs.readFileSync('src/index.njk','utf8').replace(/^---[\s\S]*?---\n/,''),context);
+ for(const [i,group] of categories.entries()){
+  assert.ok(home.includes('href="#group-'+(i+1)+'">'+group.name+'</a>'));
+  assert.ok(home.includes('class="tag" href="'+group.url+'">'+group.name+'</a>'));
+  const article=env.render('base.njk',{...context,post:group.posts[0]});
+  assert.ok(article.includes('<span>'+group.name+'</span></a>'));
+ }
+});

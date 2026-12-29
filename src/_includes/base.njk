@@ -95,12 +95,14 @@
   <main class="content post-content" id="main-content" data-pagefind-body>
     <div class="post-meta">
       <a class="back" href="/#recent" data-pagefind-ignore>← 글 목록</a>
-      {% if post.category %}
-        {% set categoryLink = categoryUrls[post.category] %}
-        {% if categoryLink %}<a class="category-crumb" href="{{ categoryLink | escape }}" title="{{ post.category | escape }}">{{ icon(categoryVisuals[post.category]) }}<span>{{ (site.categoryLabels[post.category] or post.category) | escape }}</span></a>
-        {% else %}<span class="category-crumb" title="{{ post.category | escape }}">{{ post.category | escape }}</span>{% endif %}
-      {% endif %}
-      <time data-pagefind-ignore datetime="{{ post.date }}">{{ post.displayDate | replace("/", ".") }}</time>
+      <div class="post-byline">
+        {% if post.category %}
+          {% set categoryLink = categoryUrls[post.category] %}
+          {% if categoryLink %}<a class="category-crumb" href="{{ categoryLink | escape }}" title="{{ post.category | escape }}">{{ icon(categoryVisuals[post.category]) }}<span>{{ post.category | escape }}</span></a>
+          {% else %}<span class="category-crumb" title="{{ post.category | escape }}">{{ post.category | escape }}</span>{% endif %}
+        {% endif %}
+        <time data-pagefind-ignore datetime="{{ post.date }}">{{ post.displayDate | replace("/", ".") }}</time>
+      </div>
     </div>
     <h1 class="page-title">{{ pageTitle | escape }}</h1>
     {{ content | safe }}

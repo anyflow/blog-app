@@ -34,7 +34,7 @@
   align-items:center; column-gap:var(--gap); row-gap:4px;
 }
 .card-row>* { min-width:0 }
-.card-row .post-meta { grid-area:meta; gap:11px; line-height:1.4; font-size:13px }
+.card-row .post-meta { grid-area:meta; flex-wrap:wrap; gap:1px 11px; line-height:1.4; font-size:13px }
 .card-category { display:inline-flex; align-items:center; gap:inherit; letter-spacing:-.01em }
 .card-category::before { content:""; background:var(--faint); height:11px; width:1px }
 .card-title { grid-area:title; font-size:19px; font-weight:570; line-height:1.39; letter-spacing:-.032em; text-wrap:pretty }
@@ -101,7 +101,8 @@
   .card-title { align-self:end; line-height:1.4; font-size:16px; font-weight:550 }
   .card-title :is(.visual-icon,.visual-icon-text) { font-size:.99em; margin-right:.32em }
   #recent-cards>.card:first-child:has([aria-expanded=true]) .card-title { font-size:18px }
-  .card-row .post-meta { font-size:12px; gap:1px 8px; align-self:start; flex-wrap:wrap }
+  .card-row .post-meta { font-size:12px; gap:1px 12px; align-self:start }
+  .card-category::before { display:none }
   .chevron { width:32px; height:44px }
   .card-tags { margin-top:4px }
   .card-note { padding:8px 0 0 }
@@ -120,7 +121,7 @@
   .profile-links img { width:12px; height:12px }
   .category-row { grid-template-columns:74px minmax(0,1fr); column-gap:8px }
   #recent-cards>.card:first-child:has([aria-expanded=true]) .card-title { font-size:16.7px }
-  .card-row .post-meta { font-size:11.5px; gap:1px 6px }
+  .card-row .post-meta { font-size:11.5px }
 }
 
 /* Search opens between the cover and the current page. */
