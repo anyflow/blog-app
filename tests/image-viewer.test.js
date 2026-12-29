@@ -9,8 +9,27 @@ function fixture({diagramOnly=false,rendered=true}={}){
  const body=make(),created=[];
  const document={body,querySelectorAll:selector=>{assert.ok(selector.includes('.page-cover>img'));return diagramOnly?[diagram]:[photo,linked,icon,diagram];},createElement(tag){const node=make();if(tag==='dialog'){node.showModal=()=>node.open=true;node.close=()=>{node.open=false;node.events.close();};}created.push(node);return node;}};
  vm.runInNewContext(source,{document});
- return {photo,linked,icon,diagram,svg,dialog:created[0],preview:created[1],close:created[2]};
+ return {photo,linked,icon,diagram,svg,dialog:created[0],preview:created[1],close:created[2],caption:created[3]};
 }
+test('cover credits appear below the image and clear before another image or diagram opens',()=>{
+ const f=fixture();
+ const credit={textContent:'  제목 미상, 가미사카 세카(Kamisaka Sekka).\n'};
+ f.photo.closest=selector=>selector==='.page-cover'?{querySelector:s=>s==='.cover-caption'?credit:null}:null;
+ f.photo.events.click();
+ assert.equal(f.caption.hidden,false);
+ assert.equal(f.caption.textContent,credit.textContent.trim());
+ assert.equal(f.dialog.attributes['aria-describedby'],f.caption.id);
+ assert.ok(f.dialog.children.indexOf(f.caption)>f.dialog.children.indexOf(f.preview));
+ f.dialog.close();
+ assert.equal(f.caption.textContent,'');
+ assert.equal(f.dialog.attributes['aria-describedby'],undefined);
+ f.photo.closest=()=>null;
+ f.photo.events.click();
+ assert.equal(f.caption.hidden,true);
+ f.dialog.close();
+ f.diagram.events.click();
+ assert.equal(f.caption.hidden,true);
+});
 test('image popup uses the original image, closes on click and restores focus without changing links or icons',()=>{
  const f=fixture();f.photo.events.click();assert.equal(f.dialog.open,true);assert.equal(f.preview.src,'/assets/original.jpg');assert.equal(f.preview.alt,'사진 설명');
  assert.equal(f.photo.attributes.role,'button');assert.equal(f.close.attributes['aria-label'],'이미지 닫기');
