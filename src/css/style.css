@@ -10,7 +10,7 @@
 }
 [data-theme=dark] {
   color-scheme:dark; --bg:#16191d; --text:#f2f3f6; --body:#cfd4dc; --muted:#a4abb5; --faint:#323840; --soft:#202936;
-  --hover:rgba(255,255,255,.055); --active:#ff7676; --link:#eb5757; --popup:#20252c;
+  --hover:rgba(255,255,255,.055); --active:#ff8080; --link:#f46363; --popup:#20252c;
 }
 body {
   margin:0; background:var(--bg); color:var(--text); font:16px/1.6 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Helvetica Neue","Apple SD Gothic Neo","Noto Sans KR",Arial,sans-serif;
