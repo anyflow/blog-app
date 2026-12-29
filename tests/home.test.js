@@ -60,7 +60,10 @@ test('shared covers use image hashes and escape credits on every page type',t=>{
  assert.equal(content.assets.size,1);
  credits.covers[digest]={title:null,artist:'작가'};
  fs.writeFileSync(path.join(meta,'cover-credits.json'),JSON.stringify(credits));
- assert.equal(loadContent(root).posts[0].coverCredit,'미상, 작가.');
+ assert.equal(loadContent(root).posts[0].coverCredit,'제목 미상, 작가.');
+ credits.covers[digest]={title:'그림',artist:null};
+ fs.writeFileSync(path.join(meta,'cover-credits.json'),JSON.stringify(credits));
+ assert.equal(loadContent(root).posts[0].coverCredit,'그림, 작가 미상.');
  fs.writeFileSync(file,'replacement');
- assert.equal(loadContent(root).posts[0].coverCredit,'미상, 미상.');
+ assert.equal(loadContent(root).posts[0].coverCredit,'제목 미상, 작가 미상.');
 });
