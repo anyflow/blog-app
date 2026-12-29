@@ -35,3 +35,32 @@ test('only the leading home caption overlays an existing cover, without duplicat
  let content=loadContent(root),html=render(content);assert.match(content.home.coverCaption,/<strong>Cover credit<\/strong>/);assert.match(html,/<div class="cover-caption">/);assert.equal((html.match(/Cover credit/g)||[]).length,1);assert.match(html,/Body caption/);
  fs.writeFileSync(path.join(root,'index.md'),header+body);content=loadContent(root);assert.equal(content.home.coverCaption,undefined);assert.match(render(content),/Cover credit/);
 });
+
+test('shared covers use image hashes and escape credits on every page type',t=>{
+ const root=fixture(t);
+ const meta=path.join(root,'_assets/_meta');
+ fs.mkdirSync(meta,{recursive:true});
+ fs.mkdirSync(path.join(root,'_categories'));
+ const file=path.join(root,'renamed cover.webp');
+ fs.writeFileSync(file,'original');
+ const digest=require('node:crypto').createHash('sha256').update('original').digest('hex');
+ const credits={version:1,covers:{[digest]:{path:'old.webp',title:'그림',originalTitle:'Work & <Art>',artist:'작가'}}};
+ fs.writeFileSync(path.join(meta,'cover-credits.json'),JSON.stringify(credits));
+ const cover='cover: renamed cover.webp\n';
+ fs.writeFileSync(path.join(root,'index.md'),header.replace('publish: true','publish: true\n'+cover)+'Intro');
+ fs.writeFileSync(path.join(root,'_categories/test.md'),'---\ntitle: Test\npublish: true\ncover: ../renamed cover.webp\n---\n');
+ const post=path.join(root,'target.md');
+ fs.writeFileSync(post,fs.readFileSync(post,'utf8').replace('publish: true','publish: true\ncover: "![[renamed cover.webp]]"'));
+ const content=loadContent(root);
+ const pages=[{}, {categoryPage:content.categoryPages[0]}, {post:content.posts[0]}];
+ for(const page of pages){
+  const html=render({...content,categoryUrls:{},...page});
+  assert.match(html,/<div class="cover-caption">\s*<div class="caption"><p>그림\(Work &amp; &lt;Art&gt;\), 작가\.<\/p>/);
+ }
+ assert.equal(content.assets.size,1);
+ credits.covers[digest]={title:null,artist:'작가'};
+ fs.writeFileSync(path.join(meta,'cover-credits.json'),JSON.stringify(credits));
+ assert.equal(loadContent(root).posts[0].coverCredit,'미상, 작가.');
+ fs.writeFileSync(file,'replacement');
+ assert.equal(loadContent(root).posts[0].coverCredit,'미상, 미상.');
+});
