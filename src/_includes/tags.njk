@@ -1,7 +1,7 @@
 {% macro tag(label, searchable=false, href="") -%}
   {%- if searchable -%}
     {%- set display = label | replace(r/-/g, ' ') -%}
-    <button type="button" class="tag tag-filter" data-search-tag="{{ label | escape }}" aria-label="{{ display | escape }} 태그로 검색" aria-haspopup="dialog" aria-controls="search-dialog">{{ display | escape }}</button>
+    <button type="button" class="tag tag-filter" data-search-tag="{{ label | escape }}" aria-label="{{ display | escape }} 태그로 검색" aria-controls="search-panel">{{ display | escape }}</button>
   {%- elif href -%}
     <a class="tag" href="{{ href | escape }}">{{ label | escape }}</a>
   {%- else -%}

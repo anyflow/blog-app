@@ -18,13 +18,19 @@
   <meta property="og:url" content="{{ (visual.url or '/') | absoluteUrl | escape }}">
   {% set shareImage = visual.ogImage or visual.thumbnail or visual.cover or home.cover %}
   {% if shareImage %}<meta property="og:image" content="{{ shareImage | absoluteUrl | escape }}">{% endif %}
-  {% if post %}<meta data-pagefind-meta="tags[content]" content="{{ post.tags | join(' ') | escape }}">{% for name in post.tags %}<meta data-pagefind-filter="tag[content]" content="{{ name | replace(r/[-\s]+/g, ' ') | trim | lower | escape }}">{% endfor %}{% endif %}
+  {% if post %}
+    <meta data-pagefind-meta="date[content]" data-pagefind-sort="date[content]" content="{{ post.date | escape }}">
+    {% if post.iconImage %}<meta data-pagefind-meta="iconImage[content]" content="{{ post.iconImage | escape }}">
+    {% elif post.icon %}<meta data-pagefind-meta="icon[content]" content="{{ post.icon | escape }}">{% endif %}
+    <meta data-pagefind-meta="tags[content]" content="{{ post.tags | join(' ') | escape }}">
+    {% for name in post.tags %}<meta data-pagefind-filter="tag[content]" content="{{ name | replace(r/[-\s]+/g, ' ') | trim | lower | escape }}">{% endfor %}
+  {% endif %}
   {% if home.favicon %}<link rel="icon" href="{{ home.favicon | escape }}"><link rel="apple-touch-icon" href="{{ home.favicon | escape }}">{% endif %}
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch{}</script>
   <link rel="stylesheet" href="/vendor/katex/katex.min.css">
   <link rel="stylesheet" href="{{ '/css/style.css' | versionedAsset }}">
   <link rel="stylesheet" href="{{ '/css/link-previews.css' | versionedAsset }}">
-  {% if not post %}<link rel="stylesheet" href="{{ '/css/listing.css' | versionedAsset }}">{% endif %}
+  <link rel="stylesheet" href="{{ '/css/listing.css' | versionedAsset }}">
   <script defer src="/js/vendor/highlight.min.js"></script><script defer src="{{ '/js/vendor/mermaid-profile.js' | versionedAsset }}"></script><script defer src="{{ '/js/main.js' | versionedAsset }}" data-mermaid-src="{{ '/js/vendor/mermaid.min.js' | versionedAsset }}"></script>
   <script defer src="{{ '/js/search.js' | versionedAsset }}"></script>
   <script defer src="{{ '/js/share.js' | versionedAsset }}"></script>
@@ -46,7 +52,7 @@
   {% endif %}
   <nav class="header-actions" aria-label="블로그 메뉴">
     <a href="/#by-category" title="카테고리" aria-label="카테고리"><svg class="small-categories" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.4M3 12h.4M3 19h.4"/></svg></a>
-    <button class="search-button" type="button" aria-label="검색" title="검색" aria-haspopup="dialog" aria-controls="search-dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.3 15.3 5.5 5.5"/></svg></button>
+    <button class="search-button" type="button" aria-label="검색" title="검색" aria-expanded="false" aria-controls="search-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.3 15.3 5.5 5.5"/></svg></button>
     <a class="rss-link" href="/rss.xml" type="application/rss+xml" aria-label="RSS 구독" title="RSS 구독"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="1.35" fill="currentColor" stroke="none"/><path d="M4 12a8 8 0 0 1 8 8M4 4a16 16 0 0 1 16 16"/></svg></a>
     <button class="share-button" type="button" aria-label="공유" title="공유" popovertarget="share-menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-4.5 4.5L12 2l4.5 4.5M7 9H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-2"/></svg></button>
     <button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="다크 모드" title="어두운 테마로 전환">
@@ -78,6 +84,7 @@
   <div class="page-icon">{{ icon(visual,true) }}</div>
 </div>
 {% endif %}
+{% include "search.njk" %}
 {% if post %}
 <div class="page-layout">
   <nav class="toc" aria-label="목차">
@@ -85,22 +92,22 @@
     {% for item in post.toc %}<a href="#{{ item.id | escape }}" class="toc-level-{{ item.level }}" title="{{ item.text | escape }}">{{ item.text | escape }}</a>{% endfor %}
     <a href="#comments">Comments</a>
   </nav>
-  <main class="content post-content" id="main-content">
+  <main class="content post-content" id="main-content" data-pagefind-body>
     <div class="post-meta">
-      <a class="back" href="/#recent">← 글 목록</a>
+      <a class="back" href="/#recent" data-pagefind-ignore>← 글 목록</a>
       {% if post.category %}
         {% set categoryLink = categoryUrls[post.category] %}
         {% if categoryLink %}<a class="category-crumb" href="{{ categoryLink | escape }}" title="{{ post.category | escape }}">{{ icon(categoryVisuals[post.category]) }}<span>{{ (site.categoryLabels[post.category] or post.category) | escape }}</span></a>
         {% else %}<span class="category-crumb" title="{{ post.category | escape }}">{{ post.category | escape }}</span>{% endif %}
       {% endif %}
-      <time datetime="{{ post.date }}">{{ post.displayDate | replace("/", ".") }}</time>
+      <time data-pagefind-ignore datetime="{{ post.date }}">{{ post.displayDate | replace("/", ".") }}</time>
     </div>
     <h1 class="page-title">{{ pageTitle | escape }}</h1>
     {{ content | safe }}
     <footer class="post-footer">
-      <a class="back" href="/#recent">← 글 목록</a>
+      <a class="back" href="/#recent" data-pagefind-ignore>← 글 목록</a>
       {% if post.tags.length %}<div class="card-tags">{% for name in post.tags %}{{ tag(name,true) }}{% endfor %}</div>{% endif %}
-      {% if post.updated %}<span>수정 <time>{{ post.updated | dateLabel | replace("/", ".") }}</time></span>{% endif %}
+      {% if post.updated %}<span data-pagefind-ignore>수정 <time>{{ post.updated | dateLabel | replace("/", ".") }}</time></span>{% endif %}
     </footer>
     {% include "comments.njk" %}
   </main>
@@ -112,14 +119,5 @@
 </main>
 {% endif %}
 <button class="back-to-top" hidden type="button" aria-label="맨 위로">⌃ <span>TOP</span></button>
-<dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
-  <div class="search-heading"><h2 id="search-title">블로그 검색</h2><button type="button" class="search-close" aria-label="검색 닫기">✕</button></div>
-  <label class="search-label" for="search-input">제목·태그·본문 검색</label>
-  <input id="search-input" class="search-input" type="search" placeholder="검색어를 입력하세요" autocomplete="off" aria-controls="search-results" aria-describedby="search-status" autofocus>
-  <button class="search-filter" type="button" aria-label="태그 필터 해제" hidden></button>
-  <p id="search-status" class="search-status" role="status" aria-live="polite">검색어를 입력하세요.</p>
-  <div class="search-results-scroll"><ul id="search-results" class="search-results" aria-label="검색 결과"></ul><button class="search-more" type="button" hidden>더 보기</button></div>
-  <p class="search-help">정확한 문구는 &quot;검색어&quot;처럼 큰따옴표로 묶어 검색하세요.</p>
-</dialog>
 <div class="toast" role="status" aria-live="polite"></div>
 </body></html>

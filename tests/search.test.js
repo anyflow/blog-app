@@ -12,15 +12,26 @@ test("search indexes only supplied public pages and keeps an existing index when
  await assert.rejects(buildSearchIndex(root,[...posts,{url:"/missing/"}]),/ENOENT/);
  assert.deepEqual(fs.readFileSync(path.join(output,"pagefind-entry.json")),entry);
 });
-test("home and post share one search dialog; card tags are buttons outside the post link",()=>{
+test("home, category and post share one inline search panel below the cover",()=>{
  const env=new nunjucks.Environment(new nunjucks.FileSystemLoader(path.resolve(__dirname,"../src/_includes")));
  env.addFilter("versionedAsset",s=>s);env.addFilter("tagColor",()=>"#fff");env.addFilter("tagStyle",()=>"");env.addFilter("dateLabel",s=>s);
  env.addFilter('absoluteUrl',url=>new URL(url,require('../src/_data/site.json').url).href);
- const item={title:"Title",url:"/one/",tags:['정확한, 태그','A&B','Istio','Service-Mesh',' service--mesh '],category:"Category",toc:[],displayDate:"2025/01/01",date:"2025-01-01"};
+ const item={title:"Title",iconImage:"/assets/test.png",url:"/one/",tags:['정확한, 태그','A&B','Istio','Service-Mesh',' service--mesh '],category:"Category",toc:[],displayDate:"2025/01/01",date:"2025-01-01"};
  const noindex=env.render("base.njk",{site:{title:"Blog"},home:{},post:{...item,noindex:true},content:""});assert.match(noindex,/<meta name="robots" content="noindex">/);
- for(const post of [null,item]){
-  const html=env.render("base.njk",{site:{title:"Blog"},home:{},post,content:""});
-  assert.equal((html.match(/class="search-button"/g)||[]).length,1);assert.equal((html.match(/<dialog /g)||[]).length,1);
+ for(const page of [{},{post:item},{categoryPage:item}]){
+  const {post}=page;
+  const html=env.render("base.njk",{site:{title:"Blog"},home:{},...page,content:""});
+  assert.equal((html.match(/class="search-button"/g)||[]).length,1);assert.equal((html.match(/id="search-panel"/g)||[]).length,1);
+  assert.doesNotMatch(html,/search-dialog|class="search-button"[^>]*aria-haspopup|data-search-tag=[^>]*aria-haspopup|<dialog /);
+  assert.match(html,/aria-expanded="false" aria-controls="search-panel"/);
+  assert.match(html,/class="page-cover[\s\S]*id="search-panel"[\s\S]*id="main-content"/);
+  assert.match(html,/placeholder="제목, 태그, 관심사로 찾기"/);
+  assert.match(html,/class="search-close"[^>]*>닫기/);
+  if(post){
+   assert.match(html,/data-pagefind-meta="date\[content\]"[^>]*content="2025-01-01"/);
+   assert.match(html,/data-pagefind-meta="iconImage\[content\]" content="\/assets\/test.png"/);
+   assert.match(html,/aria-controls="search-panel"/);
+  }
   assert.match(html,/aria-labelledby="search-title"/);
   if(post){assert.match(html,/data-pagefind-filter="tag\[content\]" content="정확한, 태그"/);assert.match(html,/data-search-tag="A&amp;B"/);assert.match(html,/data-pagefind-filter="tag\[content\]" content="istio"/);assert.doesNotMatch(html,/data-pagefind-filter="tag\[content\]" content="Istio"/);assert.match(html,/data-search-tag="Istio"/);assert.match(html,/>Istio<\/button>/);assert.equal((html.match(/data-pagefind-filter="tag\[content\]" content="service mesh"/g)||[]).length,2);assert.match(html,/data-search-tag="Service-Mesh" aria-label="Service Mesh 태그로 검색"/);assert.match(html,/>Service Mesh<\/button>/);assert.doesNotMatch(html,/>Service-Mesh<\/button>/);}
  }

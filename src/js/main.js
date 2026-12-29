@@ -24,7 +24,7 @@ const observer=new IntersectionObserver(entries=>{
   });
  }
 },{rootMargin:"-30px 0px -60% 0px"});
-document.querySelectorAll('.post-body :is(h2,h3,h4)[id],.post-content #comments,.category-group').forEach(node=>observer.observe(node));
+document.querySelectorAll('.post-body :is(h1,h2,h3,h4)[id],.post-content #comments,.category-group').forEach(node=>observer.observe(node));
 topButton.addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'}));
 document.addEventListener('click',event=>{
  const button=event.target.closest('.chevron');

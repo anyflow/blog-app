@@ -1,0 +1,22 @@
+<section class="search-panel align" id="search-panel" role="search" aria-label="블로그 검색" data-pagefind-ignore hidden>
+  <div class="search-bar">
+    <button class="search-filter" type="button" aria-label="태그 필터 해제" hidden></button>
+    <input id="search-input" class="search-input" type="search" placeholder="제목, 태그, 관심사로 찾기"
+      aria-label="제목, 태그, 관심사, 본문으로 찾기" autocomplete="off" spellcheck="false" aria-controls="search-results" aria-describedby="search-status">
+    <button class="search-close" type="button">닫기</button>
+  </div>
+  <section class="search-output section-block" aria-labelledby="search-title" hidden>
+    <div class="section-heading">
+      <h2 id="search-title">검색 결과</h2>
+      <p id="search-status" role="status"></p>
+    </div>
+    <div class="section-body">
+      <ul class="search-results" id="search-results" aria-label="검색 결과"></ul>
+      <p class="search-message" hidden></p>
+      <button type="button" class="load-more search-more" aria-label="검색 결과 더 보기" aria-controls="search-results" hidden>
+        더 보기 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v15M4 11l6 6 6-6"/></svg>
+        <span class="quantity"></span>
+      </button>
+    </div>
+  </section>
+</section>
