@@ -212,7 +212,9 @@
   }
 
   function updateLike(node, commentId, likes, liked) {
-    node.textContent = (likes === 0 ? '🩶 ' : '❤️ ') + likes;
+    const heart = element('span', 'comments-heart', likes === 0 ? '🩶' : '❤️');
+    heart.setAttribute('aria-hidden', 'true');
+    node.replaceChildren(heart, document.createTextNode(' ' + likes));
     node.setAttribute('aria-label', (commentId === null ? '이 글 좋아요 ' : '댓글 좋아요 ') + likes);
     node.setAttribute('aria-pressed', String(liked));
   }
