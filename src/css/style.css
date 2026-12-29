@@ -142,7 +142,7 @@ button:disabled { cursor:default }
 .post-body figure+h2 { margin-top:30px }
 .post-body a:not(.bookmark):not(.tag) { color:var(--link); text-decoration:underline; text-decoration-color:var(--link-underline); text-underline-offset:4px }
 .post-body a:not(.bookmark):not(.tag):hover { color:var(--link-hover) }
-.post-footer { margin-top:3em; padding:24px 0; display:flex; flex-wrap:wrap; gap:17px; align-items:center; justify-content:space-between; border-top:1px solid var(--faint); font-size:14px; color:var(--muted) }
+.post-footer { margin-top:3em; padding:24px 0; display:flex; flex-wrap:wrap; gap:17px; align-items:center; justify-content:space-between; font-size:14px; color:var(--muted) }
 @media(max-width:1080px) {
   .page-layout { display:block; max-width:calc(var(--article-width) + 48px); padding-inline:24px; margin:auto }
   .toc { display:none }
