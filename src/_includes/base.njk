@@ -40,8 +40,16 @@
 </head>
 <body class="{{ 'detail' if post else 'listing' }}">
 <header class="site-header">
+  {% if post and post.category %}{% set categoryLink = categoryUrls[post.category] %}{% endif %}
   {% if post or categoryPage %}
   <a class="site-logo" href="/">{{ icon(home) }}<span>{{ (home.title or site.title) | escape }}</span></a>
+  <nav class="breadcrumbs" aria-label="현재 위치">
+    {% if post and post.category %}
+      {% if categoryLink %}<a href="{{ categoryLink | escape }}">{{ post.category | escape }}</a>
+      {% else %}<span>{{ post.category | escape }}</span>{% endif %}
+    {% endif %}
+    <span aria-current="page" title="{{ pageTitle | escape }}">{{ pageTitle | escape }}</span>
+  </nav>
   {% else %}
   <h1 class="site-logo">{{ icon(home) }}<span>{{ pageTitle | escape }}</span></h1>
   {% endif %}
@@ -97,7 +105,6 @@
       <a class="back" href="/#recent" data-pagefind-ignore>← 글 목록</a>
       <div class="post-byline">
         {% if post.category %}
-          {% set categoryLink = categoryUrls[post.category] %}
           {% if categoryLink %}<a class="category-crumb" href="{{ categoryLink | escape }}" title="{{ post.category | escape }}">{{ icon(categoryVisuals[post.category]) }}<span>{{ post.category | escape }}</span></a>
           {% else %}<span class="category-crumb" title="{{ post.category | escape }}">{{ post.category | escape }}</span>{% endif %}
         {% endif %}

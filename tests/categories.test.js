@@ -77,3 +77,29 @@ test('the navigation, recent posts and article use the original category names',
   assert.ok(article.includes('<span>'+group.name+'</span></a>'));
  }
 });
+
+test('header keeps the site title separate and adds only the levels below home',t=>{
+ const {env,data}=environment(fixture(t));
+ const header=context=>env.render('base.njk',{...data,site:require('../src/_data/site.json'),...context})
+  .split('<header class="site-header">')[1].split('</header>')[0];
+ function crumbs(context){
+  const html=header(context);
+  assert.equal(html.split('class="site-logo"').length,2);
+  assert.match(html,/<a class="site-logo" href="\/">[\s\S]*<span>Home<\/span><\/a>/);
+  const path=html.match(/<nav class="breadcrumbs" aria-label="현재 위치">([\s\S]*?)<\/nav>/)[1];
+  assert.doesNotMatch(path,/Home|href="\/"/);
+  assert.equal(path.split('aria-current="page"').length,2);
+  return path;
+ }
+ assert.doesNotMatch(header({}),/class="breadcrumbs"/);
+ const category=crumbs({categoryPage:data.categoryPages[0]});
+ assert.match(category,/<span aria-current="page" title="Test">Test<\/span>/);
+ assert.doesNotMatch(category,/<a /);
+ const post=crumbs({post:{tags:[],category:'Test',title:'A & <B>'}});
+ assert.match(post,/<a href="\/category\/test">Test<\/a>\s*<span aria-current="page" title="A &amp; &lt;B&gt;">A &amp; &lt;B&gt;<\/span>/);
+ const unpublished=crumbs({post:{tags:[],category:'Other',title:'Post'}});
+ assert.match(unpublished,/<span>Other<\/span>/);
+ assert.doesNotMatch(unpublished,/<a /);
+ const standalone=crumbs({post:{tags:[],title:'Standalone'}});
+ assert.equal(standalone.trim(),'<span aria-current="page" title="Standalone">Standalone</span>');
+});
