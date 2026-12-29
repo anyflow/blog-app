@@ -13,7 +13,15 @@ test('compact post metadata omits empty properties',()=>{
   assert.doesNotMatch(html,/class="card-tags"|수정 <time>|>None</);
  }
 });
-test('the article footer contains the update date and searchable tags',()=>{
- const html=render({updated:new Date('2026-10-18T00:00:00Z'),tags:['Kubernetes']});
- assert.match(html,/<footer class="post-footer">[\s\S]*data-search-tag="Kubernetes"[\s\S]*수정 <time>2026\.10\.18<\/time>[\s\S]*<\/footer>/);
+test('searchable tags appear once below the category and publication date, before the title',()=>{
+ const html=render({updated:new Date('2026-10-18T00:00:00Z'),tags:['Kubernetes','Service-Mesh']});
+ const byline=html.indexOf('class="post-byline"'),tags=html.indexOf('class="card-tags"'),title=html.indexOf('<h1 class="page-title">');
+ assert.ok(byline>=0&&byline<tags&&tags<title);
+ assert.match(html.slice(byline,tags),/>Test<\/span>[\s\S]*2025\.01\.01<\/time>/);
+ for(const tag of ['Kubernetes','Service-Mesh']){
+  const marker='data-search-tag="'+tag+'"';
+  assert.ok(html.slice(tags,title).includes(marker));
+  assert.equal(html.split(marker).length,2);
+ }
+ assert.match(html,/<footer class="post-footer">[\s\S]*수정 <time>2026\.10\.18<\/time>[\s\S]*<\/footer>/);
 });

@@ -44,7 +44,7 @@
 .chevron[aria-expanded=true] svg { transform:rotate(180deg) }
 #recent-cards>.card:first-child:has([aria-expanded=true]) :is(time,.chevron) { color:var(--active); font-weight:570 }
 #recent-cards>.card:first-child:has([aria-expanded=true]) .card-title { font-size:clamp(23px,2vw,27px); font-weight:670; letter-spacing:-.04em; line-height:1.37 }
-.card-tags { grid-area:tags }
+.card-row .card-tags { grid-area:tags }
 .card-note { padding:13px 33px 3px calc(var(--tile) + var(--gap)) }
 .card-note p { font-size:var(--summary-size); line-height:var(--summary-leading); color:var(--body); text-wrap:pretty; margin-bottom:14px }
 .profile .card-note p { white-space:pre-line }
@@ -104,7 +104,7 @@
   .card-row .post-meta { font-size:12px; gap:1px 12px; align-self:start }
   .card-category::before { display:none }
   .chevron { width:32px; height:44px }
-  .card-tags { margin-top:4px }
+  .card-row .card-tags { margin-top:4px }
   .card-note { padding:8px 0 0 }
   .card-note p { margin-bottom:12px }
   .read-link { font-size:13.5px }

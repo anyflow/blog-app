@@ -103,12 +103,12 @@
         {% endif %}
         <time data-pagefind-ignore datetime="{{ post.date }}">{{ post.displayDate | replace("/", ".") }}</time>
       </div>
+      {% if post.tags.length %}<div class="card-tags">{% for name in post.tags %}{{ tag(name,true) }}{% endfor %}</div>{% endif %}
     </div>
     <h1 class="page-title">{{ pageTitle | escape }}</h1>
     {{ content | safe }}
     <footer class="post-footer">
       <a class="back" href="/#recent" data-pagefind-ignore>← 글 목록</a>
-      {% if post.tags.length %}<div class="card-tags">{% for name in post.tags %}{{ tag(name,true) }}{% endfor %}</div>{% endif %}
       {% if post.updated %}<span data-pagefind-ignore>수정 <time>{{ post.updated | dateLabel | replace("/", ".") }}</time></span>{% endif %}
     </footer>
     {% include "comments.njk" %}
