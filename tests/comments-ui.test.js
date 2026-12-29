@@ -36,6 +36,7 @@ function fixture(initial, options = {}) {
     replaceChildren(...nodes) { for (const node of this.children) node.parentNode = null; this.children = []; this.append(...nodes); }
     addEventListener(type, fn) { this.events[type] = fn; }
     setAttribute(name, value) { this.attributes[name] = String(value); }
+    removeAttribute(name) { delete this.attributes[name]; }
     getAttribute(name) { return this.attributes[name] ?? null; }
     contains(node) { return this === node || this.children.some(child => child.contains(node)); }
     querySelector(selector) { return all(this).find(node => selector === 'input[type=checkbox]' ? node.tagName === 'input' && node.type === 'checkbox' : node.tagName === selector) || null; }
@@ -55,7 +56,7 @@ function fixture(initial, options = {}) {
     if (result instanceof Error) throw result;
     return {ok: !result.error, status:result.httpStatus, json: async () => {if(result.nonJson)throw new SyntaxError('not JSON');return result;}};
   };
-  vm.runInNewContext(source, {document, URL, fetch, crypto, location: options.hostname ? {hostname:options.hostname} : undefined, AbortSignal, confirm: () => true, setTimeout: fn => {const id=++timerId; timers.set(id,fn); return id;}, clearTimeout: id => timers.delete(id)});
+  vm.runInNewContext(source, {document, URL, fetch, crypto: options.crypto || crypto, location: options.hostname ? {hostname:options.hostname} : undefined, AbortSignal, confirm: () => true, setTimeout: fn => {const id=++timerId; timers.set(id,fn); return id;}, clearTimeout: id => timers.delete(id)});
   const ready = async () => { await new Promise(resolve => setImmediate(resolve)); };
   return {root, document, requests, responses, ready, timers, tick: async () => {const [id,fn]=timers.entries().next().value || []; if(fn){timers.delete(id); await fn(); await ready();}}, all: () => all(root), find: name => all(root).find(node => node.className === name)};
 }
@@ -281,6 +282,57 @@ test('a completed incoming comment polls briefly for PR publication and stops as
 });
 
 
+test('administrator login reports each rejection beside the field and allows a fresh attempt', async () => {
+  const f = fixture(snapshot([]));
+  await f.ready();
+  const form = f.find('comments-admin-login');
+  const field = form.querySelector('input');
+  const submit = form.querySelector('button');
+  const status = f.find('comments-admin-status');
+  form.parentNode.parentNode.open = true;
+  assert.equal(field.getAttribute('aria-describedby'), status.id);
+  assert.equal(status.getAttribute('role'), 'status');
+  const login = () => form.events.submit({preventDefault(){}});
+  for (let i = 0; i < 2; i++) {
+    field.value = 'test-only';
+    field.events.input();
+    assert.equal(status.textContent, '');
+    assert.equal(field.getAttribute('aria-invalid'), null);
+    f.responses.push({httpStatus:401, error:'invalid_credentials'});
+    const pending = login();
+    assert.equal(submit.disabled, true);
+    assert.equal(submit.textContent, '로그인 중…');
+    await login();
+    await pending;
+    assert.equal(submit.disabled, false);
+    assert.equal(field.value, '');
+    assert.equal(field.getAttribute('aria-invalid'), 'true');
+    assert.equal(f.document.activeElement, field);
+    assert.match(status.textContent, /비밀번호가 올바르지 않습니다/);
+    assert.equal(f.find('comments-notice').textContent, '');
+  }
+  assert.equal(f.requests.filter(r => r.url === '/api/admin/login').length, 2);
+});
+
+test('administrator login distinguishes access restrictions and service errors from a wrong password', async () => {
+  const f = fixture(snapshot([]));
+  await f.ready();
+  const form = f.find('comments-admin-login');
+  const field = form.querySelector('input');
+  for (const [response, expected] of [
+    [{httpStatus:403, nonJson:true}, /허용되지 않습니다/],
+    [{httpStatus:429}, /요청이 너무 많습니다/],
+    [new Error('offline'), /로그인 요청을 처리하지 못했습니다/]
+  ]) {
+    field.value = 'test-only';
+    f.responses.push(response);
+    await form.events.submit({preventDefault(){}});
+    assert.match(f.find('comments-admin-status').textContent, expected);
+    assert.equal(field.getAttribute('aria-invalid'), null);
+    assert.equal(form.querySelector('button').disabled, false);
+  }
+});
+
 test('late snapshots cannot undo login or restore administrator UI after logout',async()=>{
   const f=fixture({...snapshot([]),revision:1});await f.ready();
   let oldVisitor,oldAdmin;
@@ -372,4 +424,17 @@ test('comment URLs become safe links while text, punctuation and HTML stay intac
   assert.deepEqual(links.map(n=>n.href),['https://example.com/a_(b)?x=1&y=2','https://www.example.org/path','http://example.net/']);
   for(const link of links){assert.equal(link.target,'_blank');assert.equal(link.rel,'nofollow ugc noopener noreferrer');}
   assert.ok(!f.all().some(n=>n.tagName==='img'||n.tagName==='script'));
+});
+
+test('LAN HTTP preview can load and submit a like without crypto.randomUUID', async () => {
+  const f = fixture(snapshot([]), {hostname:'192.0.2.1', crypto:{getRandomValues:bytes=>crypto.randomFillSync(bytes)}});
+  await f.ready();
+  assert.equal(f.find('comments-count').getAttribute('aria-label'),'댓글 0개');
+  f.responses.push({...snapshot([]),post_likes:1,post_liked:true});
+  f.find('comments-like').events.click();
+  await f.ready();
+  const {client_id,request_id}=f.requests.find(r=>r.url==='/api/likes').body;
+  assert.match(client_id,/^[a-f0-9]{32}$/);
+  assert.match(request_id,/^[a-f0-9]{32}$/);
+  assert.notEqual(request_id,client_id);
 });

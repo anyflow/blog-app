@@ -14,6 +14,11 @@
     menu.togglePopover();
   });
   menu.querySelector('.share-copy').addEventListener('click',async()=>{
+    if(!navigator.clipboard?.writeText){
+      close();
+      window.prompt('아래 링크를 복사하세요.',location.href);
+      return;
+    }
     try{await navigator.clipboard.writeText(location.href);alert('Copied!');}
     catch{alert('Copy failed...');}
     finally{close();}

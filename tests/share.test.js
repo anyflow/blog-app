@@ -2,12 +2,12 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const source=fs.readFileSync(path.join(__dirname,'../src/js/share.js'),'utf8');
 const url='https://blog.anyflow.net/글/?q=A&B=1#본문';
 function fixture(navigator={}){
- const events={},alerts=[],links=['https://www.facebook.com/sharer/sharer.php?display=popup&u=','https://twitter.com/intent/tweet?text=&url=','https://www.linkedin.com/shareArticle?mini=true&url=','https://www.pinterest.co.kr/pin/create/link/?url='].map(shareBase=>({dataset:{shareBase},addEventListener:(name,fn)=>{events[shareBase+name]=fn;}}));
+ const events={},alerts=[],prompts=[],links=['https://www.facebook.com/sharer/sharer.php?display=popup&u=','https://twitter.com/intent/tweet?text=&url=','https://www.linkedin.com/shareArticle?mini=true&url=','https://www.pinterest.co.kr/pin/create/link/?url='].map(shareBase=>({dataset:{shareBase},addEventListener:(name,fn)=>{events[shareBase+name]=fn;}}));
  const copy={addEventListener:(name,fn)=>events.copy=fn};
  const menu={open:false,style:{},querySelectorAll:()=>links,querySelector:()=>copy,matches(){return this.open;},togglePopover(){this.open=!this.open;},hidePopover(){this.open=false;}};
  const button={addEventListener:(name,fn)=>events.share=fn,getBoundingClientRect:()=>({bottom:36,right:1200})};
- vm.runInNewContext(source,{document:{title:'제목 & 공유',querySelector:()=>button,getElementById:()=>menu},navigator,location:{href:url},innerWidth:1280,alert:text=>alerts.push(text),encodeURIComponent});
- return {menu,links,alerts,click:()=>events.share({preventDefault(){}}),copy:()=>events.copy(),link:()=>events[links[0].dataset.shareBase+'click']()};
+ vm.runInNewContext(source,{document:{title:'제목 & 공유',querySelector:()=>button,getElementById:()=>menu},navigator,window:{prompt:(_,value)=>prompts.push(value)},location:{href:url},innerWidth:1280,alert:text=>alerts.push(text),encodeURIComponent});
+ return {menu,links,alerts,prompts,click:()=>events.share({preventDefault(){}}),copy:()=>events.copy(),link:()=>events[links[0].dataset.shareBase+'click']()};
 }
 test('Share uses native sharing without copying; cancellation stays closed and failures open the original options',async()=>{
  let data;const native=fixture({share:async value=>{data=value;},clipboard:{writeText:()=>assert.fail('must not copy on Share')}});
@@ -21,6 +21,11 @@ test('Share uses native sharing without copying; cancellation stays closed and f
 test('copy is a separate explicit action and closes the popup on success or failure',async()=>{
  let copied;const success=fixture({clipboard:{writeText:async value=>{copied=value;}}});await success.click();assert.equal(copied,undefined);await success.copy();assert.equal(copied,url);assert.deepEqual(success.alerts,['Copied!']);assert.equal(success.menu.open,false);
  const denied=fixture({clipboard:{writeText:async()=>{throw new Error('denied');}}});await denied.click();await denied.copy();assert.deepEqual(denied.alerts,['Copy failed...']);assert.equal(denied.menu.open,false);
+});
+test('LAN previews offer the current URL when the clipboard API is unavailable',async()=>{
+ const f=fixture();
+ await f.click();await f.copy();
+ assert.deepEqual(f.prompts,[url]);assert.equal(f.menu.open,false);
 });
 test('home and post expose the same accessible share options with local icons',()=>{
  const nunjucks=require('nunjucks'),env=new nunjucks.Environment(new nunjucks.FileSystemLoader(path.join(__dirname,'../src/_includes')));

@@ -54,7 +54,12 @@
   if (!root) return;
   const postId = root.dataset.postId, expanded = new Set();
   let snapshot = null, activeEditor = null, pollTimer = null, pollFailures = 0, publicationPolls = 0, identityEpoch = 0;
-  const clientId = crypto.randomUUID(), sequences = new Map(), likeIntentions = new Map(), commentIntentions = new Map(), busyComments = new Set();
+  // HTTP previews on a LAN do not expose crypto.randomUUID().
+  function requestId() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  const clientId = requestId(), sequences = new Map(), likeIntentions = new Map(), commentIntentions = new Map(), busyComments = new Set();
   const failedRequests = new Map(), recoveredTasks = new Set(), publicationWaiting = new Set();
 
   function visibleSnapshot() {
@@ -170,7 +175,12 @@
     });
     if(response.status===429){const error=new Error("요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.");error.status=429;throw error;}
     let result;
-    try { result = await response.json(); } catch { throw new Error('댓글 서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.'); }
+    try { result = await response.json(); }
+    catch {
+      const error = new Error('댓글 서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+      error.status = response.status;
+      throw error;
+    }
     if (!response.ok) {
       const error = new Error(result.message || '요청을 처리하지 못했습니다. 다시 시도해 주세요.');
       error.status = response.status;
@@ -202,7 +212,9 @@
   }
 
   function updateLike(node, commentId, likes, liked) {
-    node.textContent = (likes === 0 ? '🩶 ' : '❤️ ') + likes;
+    const heart = element('span', 'comments-heart', likes === 0 ? '🩶' : '❤️');
+    heart.setAttribute('aria-hidden', 'true');
+    node.replaceChildren(heart, document.createTextNode(' ' + likes));
     node.setAttribute('aria-label', (commentId === null ? '이 글 좋아요 ' : '댓글 좋아요 ') + likes);
     node.setAttribute('aria-pressed', String(liked));
   }
@@ -219,7 +231,7 @@
       notice.textContent = '저장 중입니다.';
       render();
       if (restoreFocus) (commentId === null ? postLike : document.getElementById('comment-like-' + commentId))?.focus({preventScroll: true});
-      const payload = {post_id: postId, comment_id: commentId, liked: desired, request_id: crypto.randomUUID(), client_id: clientId, sequence};
+      const payload = {post_id: postId, comment_id: commentId, liked: desired, request_id: requestId(), client_id: clientId, sequence};
       const send = async () => {
         try {
           const result = await request('/api/likes', 'PUT', payload);
@@ -301,7 +313,7 @@
         if (!editing && comment) payload.parent_id = comment.id;
         if (editing) payload.expected_version = comment.version;
         const requestBody = JSON.stringify(payload);
-        if (result.requestBody !== requestBody) { result.requestId = crypto.randomUUID(); result.requestBody = requestBody; }
+        if (result.requestBody !== requestBody) { result.requestId = requestId(); result.requestBody = requestBody; }
         payload.request_id = result.requestId;
         const localId = editing ? comment.id : 'local-' + result.requestId;
         commentIntentions.set(localId, editing ? {patch: {body: submittedBody, saving: true}} : {comment: {
@@ -367,8 +379,8 @@
       const article = element('article', 'comment');
       article.id = 'comment-' + comment.id;
       article.tabIndex = -1;
+      if (row.depth) article.setAttribute('data-reply', '');
       article.style.setProperty('--comment-depth', Math.min(row.depth, 2));
-      article.style.setProperty('--comment-depth-mobile', Math.min(row.depth, 1));
       const header = element('header', 'comment-header');
       const authorLink = safeAuthorLink(comment.author.link), author = element(authorLink ? 'a' : 'strong', 'comment-author', comment.author.name);
       if (authorLink) {
@@ -419,7 +431,7 @@
           const remove = button('삭제', () => action(remove, async () => {
             if (!confirm('댓글을 삭제할까요? 답글은 유지됩니다.')) return;
             if (activeEditor?.target === comment.id) activeEditor = null;
-            const payload = {post_id: postId, request_id: crypto.randomUUID(), expected_version: comment.version};
+            const payload = {post_id: postId, request_id: requestId(), expected_version: comment.version};
             busyComments.add(comment.id);
             commentIntentions.set(comment.id, {patch: {status: 'deleted'}});
             notice.textContent = '저장 중입니다.';
@@ -446,7 +458,7 @@
         }
         if (snapshot.is_admin && comment.status === 'pending') {
           const approve = button('승인', () => action(approve, async () => {
-            update(await request('/api/admin/comments/' + encodeURIComponent(comment.id) + '/approve', 'POST', {post_id: postId, request_id: crypto.randomUUID()}));
+            update(await request('/api/admin/comments/' + encodeURIComponent(comment.id) + '/approve', 'POST', {post_id: postId, request_id: requestId()}));
             showTasks();
             document.getElementById('comment-' + comment.id)?.focus({preventScroll: true});
           }));
@@ -492,7 +504,7 @@
       input.addEventListener('change', () => {
         const desired = input.checked;
         action(input, async () => {
-          try { const response = await request('/api/admin/settings', 'PUT', {moderation: desired, post_id: postId, request_id: crypto.randomUUID()}); update(response); }
+          try { const response = await request('/api/admin/settings', 'PUT', {moderation: desired, post_id: postId, request_id: requestId()}); update(response); }
           catch (error) { input.checked = !desired; throw error; }
         });
       });
@@ -506,20 +518,55 @@
     } else {
       const form = element('form', 'comments-admin-login'), label = element('label', 'comments-field'), token = element('input');
       token.type = 'password'; token.autocomplete = 'current-password'; token.required = true;
-      label.append(element('span', '', '관리자 인증 키'), token);
+      token.placeholder = '관리자 비밀번호';
+      label.append(element('span', '', '관리자 비밀번호'), token);
+      const status = element('p', 'comments-admin-status');
+      status.id = 'comments-admin-status';
+      status.setAttribute('role', 'status');
+      token.setAttribute('aria-describedby', status.id);
+      token.addEventListener('input', () => {
+        status.textContent = '';
+        token.removeAttribute('aria-invalid');
+      });
       const submit = element('button', 'comments-submit', '관리자 로그인');
       submit.type = 'submit';
-      form.append(label, submit);
-      form.addEventListener('submit', event => {
+      form.append(label, status, submit);
+      form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (!form.reportValidity()) return;
-        action(submit, async () => {
+        if (submit.disabled || !form.reportValidity()) return;
+        submit.disabled = true;
+        submit.textContent = '로그인 중…';
+        token.readOnly = true;
+        token.removeAttribute('aria-invalid');
+        status.textContent = '';
+        try {
           await request('/api/admin/login', 'POST', {token: token.value});
           identityEpoch++;
           token.value = '';
           await load();
-          adminTitle.focus({preventScroll: true});
-        });
+          if (snapshot.is_admin) adminTitle.focus({preventScroll: true});
+          else status.textContent = '관리자 세션을 확인하지 못했습니다. 새로고침 후 다시 확인해 주세요.';
+        } catch (error) {
+          if (error.status === 401) {
+            token.value = '';
+            token.setAttribute('aria-invalid', 'true');
+            status.textContent = '비밀번호가 올바르지 않습니다. 다시 입력해 주세요.';
+          } else if (error.status === 403) {
+            status.textContent = '이 주소에서는 관리자 로그인이 허용되지 않습니다.';
+          } else if (error.status === 429) {
+            status.textContent = error.message;
+          } else {
+            status.textContent = '로그인 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+          }
+        } finally {
+          token.readOnly = false;
+          submit.disabled = false;
+          submit.textContent = '관리자 로그인';
+          if (admin.open && status.textContent) {
+            if (token.getAttribute('aria-invalid') === 'true') token.focus({preventScroll: true});
+            form.scrollIntoView({block: 'nearest', behavior: 'instant'});
+          }
+        }
       });
       adminBody.append(form);
     }
@@ -532,7 +579,8 @@
     composer.submit.disabled = Boolean(composer.inFlight);
     updateIdentity(composer);
     if (activeEditor) { updateIdentity(activeEditor); activeEditor.submit.disabled = Boolean(activeEditor.inFlight); }
-    count.textContent = visible.comments.filter(comment => comment.status !== 'deleted').length + '개 댓글';
+    count.textContent = visible.comments.filter(comment => comment.status !== 'deleted').length;
+    count.setAttribute('aria-label', '댓글 ' + count.textContent + '개');
     postLike.disabled = false;
     updateLike(postLike, null, visible.post_likes, visible.post_liked);
     renderList();

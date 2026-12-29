@@ -18,12 +18,19 @@
   <meta property="og:url" content="{{ (visual.url or '/') | absoluteUrl | escape }}">
   {% set shareImage = visual.ogImage or visual.thumbnail or visual.cover or home.cover %}
   {% if shareImage %}<meta property="og:image" content="{{ shareImage | absoluteUrl | escape }}">{% endif %}
-  {% if post %}<meta data-pagefind-meta="tags[content]" content="{{ post.tags | join(' ') | escape }}">{% for name in post.tags %}<meta data-pagefind-filter="tag[content]" content="{{ name | replace(r/[-\s]+/g, ' ') | trim | lower | escape }}">{% endfor %}{% endif %}
+  {% if post %}
+    <meta data-pagefind-meta="date[content]" data-pagefind-sort="date[content]" content="{{ post.date | escape }}">
+    {% if post.iconImage %}<meta data-pagefind-meta="iconImage[content]" content="{{ post.iconImage | escape }}">
+    {% elif post.icon %}<meta data-pagefind-meta="icon[content]" content="{{ post.icon | escape }}">{% endif %}
+    <meta data-pagefind-meta="tags[content]" content="{{ post.tags | join(' ') | escape }}">
+    {% for name in post.tags %}<meta data-pagefind-filter="tag[content]" content="{{ name | replace(r/[-\s]+/g, ' ') | trim | lower | escape }}">{% endfor %}
+  {% endif %}
   {% if home.favicon %}<link rel="icon" href="{{ home.favicon | escape }}"><link rel="apple-touch-icon" href="{{ home.favicon | escape }}">{% endif %}
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch{}</script>
   <link rel="stylesheet" href="/vendor/katex/katex.min.css">
   <link rel="stylesheet" href="{{ '/css/style.css' | versionedAsset }}">
   <link rel="stylesheet" href="{{ '/css/link-previews.css' | versionedAsset }}">
+  <link rel="stylesheet" href="{{ '/css/listing.css' | versionedAsset }}">
   <script defer src="/js/vendor/highlight.min.js"></script><script defer src="{{ '/js/vendor/mermaid-profile.js' | versionedAsset }}"></script><script defer src="{{ '/js/main.js' | versionedAsset }}" data-mermaid-src="{{ '/js/vendor/mermaid.min.js' | versionedAsset }}"></script>
   <script defer src="{{ '/js/search.js' | versionedAsset }}"></script>
   <script defer src="{{ '/js/share.js' | versionedAsset }}"></script>
@@ -31,22 +38,44 @@
   {% if not categoryPage %}<link rel="stylesheet" href="{{ '/css/comments.css' | versionedAsset }}"><script defer src="{{ '/js/comments.js' | versionedAsset }}"></script>{% endif %}
   {% if site.analyticsId %}<script defer src="{{ '/js/analytics.js' | versionedAsset }}" data-measurement-id="{{ site.analyticsId | escape }}" data-hostnames="{{ site.analyticsHosts | join(',') | escape }}"></script>{% endif %}
 </head>
-<body>
+<body class="{{ 'detail' if post else 'listing' }}">
 <header class="site-header">
-  <nav class="breadcrumbs" aria-label="위치">{% if post or categoryPage %}<a class="site-logo" href="/">{{ icon(home) }} <span>{{ (home.title or site.title) | escape }}</span></a>{% else %}<span class="site-logo" aria-current="page">{{ icon(home) }} <span>{{ (home.title or site.title) | escape }}</span></span>{% endif %}{% if post %}<span class="crumb-divider">/</span>{% if post.category %}{% set categoryLink = categoryUrls[post.category] %}{% if categoryLink %}<a class="category-crumb" href="{{ categoryLink | escape }}" title="{{ post.category | escape }}">{{ icon(categoryVisuals[post.category]) }} <span>{{ post.category | escape }}</span></a>{% else %}<span class="category-crumb" title="{{ post.category | escape }}">{{ post.category | escape }}</span>{% endif %}<span class="crumb-divider">/</span>{% endif %}<span class="post-crumb" aria-current="page">{{ icon(post) }} <span>{{ post.title | escape }}</span></span>{% elif categoryPage %}<span class="crumb-divider">/</span><span class="category-crumb" title="{{ categoryPage.title | escape }}" aria-current="page">{{ icon(categoryPage) }} <span>{{ categoryPage.title | escape }}</span></span>{% endif %}</nav>
-  <div class="header-actions">
-    <button class="search-button" type="button" aria-label="Search" title="검색" aria-haspopup="dialog" aria-controls="search-dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.7"/><path d="m12.5 12.5 4.5 4.5"/></svg><span>Search</span></button>
-    <a class="rss-link" href="/rss.xml" type="application/rss+xml" aria-label="RSS 구독" title="RSS 구독"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="16" r="1.6" fill="currentColor" stroke="none"/><path d="M3 9a8 8 0 0 1 8 8M3 3a14 14 0 0 1 14 14"/></svg><span>RSS</span></a>
-    <button class="share-button" type="button" aria-label="Share" title="공유" popovertarget="share-menu" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 7H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-2M10 12V2M6.5 5.5 10 2l3.5 3.5"/></svg><span>Share</span></button>
+  {% if post and post.category %}{% set categoryLink = categoryUrls[post.category] %}{% endif %}
+  {% if post or categoryPage %}
+  <a class="site-logo" href="/">{{ icon(home) }}<span>{{ (home.title or site.title) | escape }}</span></a>
+  <nav class="breadcrumbs" aria-label="현재 위치">
+    {% if post and post.category %}
+      {% if categoryLink %}<a href="{{ categoryLink | escape }}">{{ post.category | escape }}</a>
+      {% else %}<span>{{ post.category | escape }}</span>{% endif %}
+    {% endif %}
+    <span aria-current="page" title="{{ pageTitle | escape }}">{{ pageTitle | escape }}</span>
+  </nav>
+  {% else %}
+  <h1 class="site-logo">{{ icon(home) }}<span>{{ pageTitle | escape }}</span></h1>
+  {% endif %}
+  {% if not post and visual.toc.length %}
+  <nav class="skip-links" aria-label="목차">
+    {% for item in visual.toc %}<a href="#{{ item.id | escape }}">{{ item.text | escape }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  <nav class="header-actions" aria-label="블로그 메뉴">
+    <a href="/#by-category" title="카테고리" aria-label="카테고리"><svg class="small-categories" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.4M3 12h.4M3 19h.4"/></svg></a>
+    <button class="search-button" type="button" aria-label="검색" title="검색" aria-expanded="false" aria-controls="search-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.3 15.3 5.5 5.5"/></svg></button>
+    <a class="rss-link" href="/rss.xml" type="application/rss+xml" aria-label="RSS 구독" title="RSS 구독"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="1.35" fill="currentColor" stroke="none"/><path d="M4 12a8 8 0 0 1 8 8M4 4a16 16 0 0 1 16 16"/></svg></a>
+    <button class="share-button" type="button" aria-label="공유" title="공유" popovertarget="share-menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-4.5 4.5L12 2l4.5 4.5M7 9H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-2"/></svg></button>
+    <button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="다크 모드" title="어두운 테마로 전환">
+      <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 14.4A9.8 9.8 0 0 1 9.6 2.6a9.62 9.62 0 1 0 11.8 11.8Z"/></svg>
+      <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+    </button>
     <div id="share-menu" class="share-menu" popover="auto" role="dialog" aria-label="공유">
-      <button class="share-option share-copy" type="button" aria-label="링크 복사" title="Copy link" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4M8 16l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m0 12a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-1 1"/></svg></button>
+      <button class="share-option share-copy" type="button" aria-label="링크 복사" title="Copy link" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4M8 16l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m0 12a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-1 1"/></svg>링크 복사</button>
       <a class="share-option" href="https://www.facebook.com/sharer/sharer.php?display=popup&amp;u=" data-share-base="https://www.facebook.com/sharer/sharer.php?display=popup&amp;u=" aria-label="Facebook에 공유" title="Facebook" target="_blank" rel="noopener noreferrer"><img src="/images/reference/share/facebook.png" alt="" width="30" height="30"></a>
       <a class="share-option" href="https://twitter.com/intent/tweet?text=&amp;url=" data-share-base="https://twitter.com/intent/tweet?text=&amp;url=" aria-label="X에 공유" title="X (Twitter)" target="_blank" rel="noopener noreferrer"><img src="/images/reference/share/twitter.png" alt="" width="30" height="30"></a>
       <a class="share-option" href="https://www.linkedin.com/shareArticle?mini=true&amp;url=" data-share-base="https://www.linkedin.com/shareArticle?mini=true&amp;url=" aria-label="LinkedIn에 공유" title="LinkedIn" target="_blank" rel="noopener noreferrer"><img src="/images/reference/share/linkedin.png" alt="" width="30" height="30"></a>
       <a class="share-option" href="https://www.pinterest.co.kr/pin/create/link/?url=" data-share-base="https://www.pinterest.co.kr/pin/create/link/?url=" aria-label="Pinterest에 공유" title="Pinterest" target="_blank" rel="noopener noreferrer"><img src="/images/reference/share/pinterest.png" alt="" width="30" height="30"></a>
     </div>
-    <button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Turn on the dark mode" title="어두운 테마로 전환"><span class="theme-knob"></span><img class="theme-symbol" src="/images/reference/sun.png" alt=""></button>
-  </div><div class="reading-progress"></div>
+  </nav>
+  <div class="reading-progress"></div>
 </header>
 {% set cover = visual.cover %}
 {% if cover %}
@@ -58,29 +87,46 @@
     </div>
   </div>
 {% else %}<div class="page-cover empty-cover"></div>{% endif %}
-<div class="page-header page-width">
-  {% if visual.icon or visual.iconImage %}<div class="page-icon">{{ icon(visual,true) }}</div>{% endif %}
-  <h1 class="page-title">{{ pageTitle | escape }}</h1>
-  {% if post %}<div class="properties">
-    <div class="property-row"><div class="property-label"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="currentColor" stroke="none"/><path d="m6 7.5 3 3 3-3" stroke="var(--bg)"/></svg>Category</div><div class="property-value">{{ tag(post.category, href=categoryUrls[post.category]) }}</div></div>
-    <div class="property-row"><div class="property-label"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 5h8M7 9h8M7 13h8"/><circle cx="3" cy="5" r=".8"/><circle cx="3" cy="9" r=".8"/><circle cx="3" cy="13" r=".8"/></svg>Tags</div><div class="property-value">{% if post.tags.length %}{% for name in post.tags %}{{ tag(name,true) }}{% endfor %}{% else %}<span class="property-empty">None</span>{% endif %}</div></div>
-    <div class="property-row"><div class="property-label"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="4" width="12" height="11" rx="1"/><path d="M3 7h12M6 2v4M12 2v4M6 10h6M6 12h4"/></svg>Created time</div><div class="property-value date-property">{{ post.displayDate }}</div></div>
-    <div class="property-row"><div class="property-label"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="4" width="12" height="11" rx="1"/><path d="M3 7h12M6 2v4M12 2v4M6 10h6M6 12h4"/></svg>Updated time</div><div class="property-value date-property">{% if post.updated %}{{ post.updated | dateLabel }}{% else %}<span class="property-empty">None</span>{% endif %}</div></div>
-  </div>{% endif %}
+{% if visual.icon or visual.iconImage %}
+<div class="icon-frame {{ 'align' if categoryPage else 'page-width' }}" aria-hidden="true">
+  <div class="page-icon">{{ icon(visual,true) }}</div>
 </div>
-<div class="page-layout page-width">
-  <main class="content {% if post %}post-content{% else %}home-content{% endif %}" id="main-content">{{ content | safe }}</main>
-  <nav class="toc" aria-label="목차">{% set pageToc = visual.toc %}{% for item in pageToc %}<a href="#{{ item.id }}" class="toc-level-{{ item.level }}" title="{{ item.text | escape }}">{{ item.text | escape }}</a>{% endfor %}</nav>
+{% endif %}
+{% include "search.njk" %}
+{% if post %}
+<div class="page-layout">
+  <nav class="toc" aria-label="목차">
+    <a class="back" href="/#recent">← 글 목록</a>
+    {% for item in post.toc %}<a href="#{{ item.id | escape }}" class="toc-level-{{ item.level }}" title="{{ item.text | escape }}">{{ item.text | escape }}</a>{% endfor %}
+    <a href="#comments">Comments</a>
+  </nav>
+  <main class="content post-content" id="main-content" data-pagefind-body>
+    <div class="post-meta">
+      <a class="back" href="/#recent" data-pagefind-ignore>← 글 목록</a>
+      <div class="post-byline">
+        {% if post.category %}
+          {% if categoryLink %}<a class="category-crumb" href="{{ categoryLink | escape }}" title="{{ post.category | escape }}">{{ icon(categoryVisuals[post.category]) }}<span>{{ post.category | escape }}</span></a>
+          {% else %}<span class="category-crumb" title="{{ post.category | escape }}">{{ post.category | escape }}</span>{% endif %}
+        {% endif %}
+        <time data-pagefind-ignore datetime="{{ post.date }}">{{ post.displayDate | replace("/", ".") }}</time>
+      </div>
+      {% if post.tags.length %}<div class="card-tags">{% for name in post.tags %}{{ tag(name,true) }}{% endfor %}</div>{% endif %}
+    </div>
+    <h1 class="page-title">{{ pageTitle | escape }}</h1>
+    {{ content | safe }}
+    <footer class="post-footer">
+      <a class="back" href="/#recent" data-pagefind-ignore>← 글 목록</a>
+      {% if post.updated %}<span data-pagefind-ignore>수정 <time>{{ post.updated | dateLabel | replace("/", ".") }}</time></span>{% endif %}
+    </footer>
+    {% include "comments.njk" %}
+  </main>
 </div>
-<button class="back-to-top" type="button" aria-label="맨 위로">⌃ <span>TOP</span></button>
-<dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
-  <div class="search-heading"><h2 id="search-title">블로그 검색</h2><button type="button" class="search-close" aria-label="검색 닫기">✕</button></div>
-  <label class="search-label" for="search-input">제목·태그·본문 검색</label>
-  <input id="search-input" class="search-input" type="search" placeholder="검색어를 입력하세요" autocomplete="off" aria-controls="search-results" aria-describedby="search-status" autofocus>
-  <button class="search-filter" type="button" aria-label="태그 필터 해제" hidden></button>
-  <p id="search-status" class="search-status" role="status" aria-live="polite">검색어를 입력하세요.</p>
-  <div class="search-results-scroll"><ul id="search-results" class="search-results" aria-label="검색 결과"></ul><button class="search-more" type="button" hidden>더 보기</button></div>
-  <p class="search-help">정확한 문구는 &quot;검색어&quot;처럼 큰따옴표로 묶어 검색하세요.</p>
-</dialog>
+{% else %}
+<main class="content home-content align" id="main-content">
+  {% if categoryPage %}<h1 class="page-title">{{ pageTitle | escape }}</h1>{% endif %}
+  {{ content | safe }}
+</main>
+{% endif %}
+<button class="back-to-top" hidden type="button" aria-label="맨 위로">⌃ <span>TOP</span></button>
 <div class="toast" role="status" aria-live="polite"></div>
 </body></html>
