@@ -3,7 +3,7 @@
 * { box-sizing:border-box }
 :root {
   --bg:#fdfdfc; --text:#141a23; --body:#313a45; --muted:#626973; --faint:#dee1e3; --soft:#f1f4fa;
-  --hover:rgba(55,67,85,.06); --active:#a64800; --link:#b45400; --link-hover:var(--active);
+  --hover:rgba(55,67,85,.06); --active:#994100; --link:#a84c00; --link-hover:var(--active);
   --gutter:clamp(52px,7vw,125px); --summary-size:17px; --summary-leading:1.77;
   --h1:40px; --h2:34px; --h3:29px; --h4:24px; --prose-size:17.3px;
   scroll-behavior:smooth; scroll-padding-top:30px; -webkit-text-size-adjust:100%;
