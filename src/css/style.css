@@ -23,6 +23,7 @@ a { color:inherit; text-decoration:none }
 button { color:inherit; font:inherit; letter-spacing:inherit; cursor:pointer; background:none; border:0; padding:0; text-align:inherit }
 button:disabled { cursor:default }
 :focus-visible { outline:2px solid var(--active); outline-offset:3px }
+a[href]:hover,.post-body a[href]:hover,.tag-filter:hover { color:var(--active) }
 :is(.site-header,.home-content,.search-panel,.toc,.post-meta,.post-footer) :is(a,button):hover { color:var(--active); text-decoration:underline; text-underline-offset:.22em; text-decoration-thickness:1px }
 :is(.site-header,.home-content,.search-panel) :is(.site-logo,.category-row,.load-more):hover { text-decoration:none }
 .site-header svg,.chevron svg,.load-more svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none }
@@ -145,15 +146,14 @@ button:disabled { cursor:default }
 .post-body strong { color:var(--text); font-weight:660 }
 .post-body figure,.post-body .caption { letter-spacing:normal; word-break:normal; text-wrap:wrap; font-variant-numeric:normal }
 .post-body figure+h2 { margin-top:30px }
-:is(.post-body a:not(.bookmark,.tag,.github-preview,.link-mention),.tag-filter) {
+:is(.post-body a:where(:not(.bookmark,.tag,.github-preview,.link-mention)),.tag-filter) {
   color:color-mix(in srgb,var(--body) 55%,var(--text));
   text-decoration:underline;
   text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);
   text-decoration-thickness:1px;
   text-underline-offset:4px;
 }
-:is(.post-body a:not(.bookmark,.tag,.github-preview,.link-mention),.tag-filter):hover {
-  color:var(--active);
+:is(.post-body a:where(:not(.bookmark,.tag,.github-preview,.link-mention)),.tag-filter):hover {
   text-decoration-color:currentColor;
   text-decoration-thickness:1.5px;
 }
