@@ -153,7 +153,7 @@ button:disabled { cursor:default }
   text-underline-offset:4px;
 }
 :is(.post-body a:not(.bookmark,.tag,.github-preview,.link-mention),.tag-filter):hover {
-  color:var(--text);
+  color:var(--active);
   text-decoration-color:currentColor;
   text-decoration-thickness:1.5px;
 }
