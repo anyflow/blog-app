@@ -9,13 +9,14 @@ function fixture({diagramOnly=false,rendered=true}={}){
  const body=make(),created=[];
  const document={body,querySelectorAll:selector=>{assert.ok(selector.includes('.page-cover>img'));return diagramOnly?[diagram]:[photo,linked,icon,diagram];},createElement(tag){const node=make();if(tag==='dialog'){node.showModal=()=>node.open=true;node.close=()=>{node.open=false;node.events.close();};}created.push(node);return node;}};
  vm.runInNewContext(source,{document});
- return {photo,linked,icon,diagram,svg,dialog:created[0],preview:created[1],close:created[2],caption:created[3]};
+ return {photo,linked,icon,diagram,svg,dialog:created[0],preview:created[1],caption:created[2]};
 }
 test('cover credits appear below the image and clear before another image or diagram opens',()=>{
  const f=fixture();
  const credit={textContent:'  제목 미상, 가미사카 세카(Kamisaka Sekka).\n'};
  f.photo.closest=selector=>selector==='.page-cover'?{querySelector:s=>s==='.cover-caption'?credit:null}:null;
  f.photo.events.click();
+ assert.deepEqual(f.dialog.children,[f.preview,f.caption]);
  assert.equal(f.caption.hidden,false);
  assert.equal(f.caption.textContent,credit.textContent.trim());
  assert.equal(f.dialog.attributes['aria-describedby'],f.caption.id);
@@ -32,13 +33,22 @@ test('cover credits appear below the image and clear before another image or dia
 });
 test('image popup uses the original image, closes on click and restores focus without changing links or icons',()=>{
  const f=fixture();f.photo.events.click();assert.equal(f.dialog.open,true);assert.equal(f.preview.src,'/assets/original.jpg');assert.equal(f.preview.alt,'사진 설명');
- assert.equal(f.photo.attributes.role,'button');assert.equal(f.close.attributes['aria-label'],'이미지 닫기');
+ assert.equal(f.photo.attributes.role,'button');assert.deepEqual(f.dialog.children,[f.preview,f.caption]);
  f.dialog.events.click();assert.equal(f.dialog.open,false);assert.equal(f.preview.src,undefined);assert.equal(f.photo.focused,true);
+ assert.equal(f.photo.attributes['data-viewer-return'],'');
+ f.photo.events.blur();
+ assert.equal(f.photo.attributes['data-viewer-return'],undefined);
  assert.equal(f.linked.events.click,undefined);assert.equal(f.icon.events.click,undefined);
 });
 test('image popup opens with Enter and Space and leaves other keys alone',()=>{
  const f=fixture();
- for(const key of ['Enter',' ']){let prevented=false;f.photo.events.keydown({key,preventDefault(){prevented=true;}});assert.equal(prevented,true);assert.equal(f.dialog.open,true);f.dialog.close();}
+ for(const key of ['Enter',' ']){
+  let prevented=false;
+  f.photo.events.keydown({key,preventDefault(){prevented=true;}});
+  assert.equal(prevented,true);assert.equal(f.dialog.open,true);
+  f.dialog.events.keydown({key,preventDefault(){}});
+  assert.equal(f.dialog.open,false);assert.equal(f.photo.focused,true);
+ }
  f.photo.events.keydown({key:'ArrowRight',preventDefault(){assert.fail('must not consume unrelated keys');}});assert.equal(f.dialog.open,false);
 });
 

@@ -101,8 +101,8 @@
     <a href="#comments">Comments</a>
   </nav>
   <main class="content post-content" id="main-content" data-pagefind-body>
+    <h1 class="page-title">{{ pageTitle | escape }}</h1>
     <div class="post-meta">
-      <a class="back" href="/#recent" data-pagefind-ignore>← 글 목록</a>
       <div class="post-byline">
         {% if post.category %}
           {% if categoryLink %}<a class="category-crumb" href="{{ categoryLink | escape }}" title="{{ post.category | escape }}">{{ icon(categoryVisuals[post.category]) }}<span>{{ post.category | escape }}</span></a>
@@ -110,9 +110,9 @@
         {% endif %}
         <time data-pagefind-ignore datetime="{{ post.date }}">{{ post.displayDate | replace("/", ".") }}</time>
       </div>
+      <a class="back" href="/#recent" data-pagefind-ignore>← 글 목록</a>
       {% if post.tags.length %}<div class="card-tags">{% for name in post.tags %}{{ tag(name,true) }}{% endfor %}</div>{% endif %}
     </div>
-    <h1 class="page-title">{{ pageTitle | escape }}</h1>
     {{ content | safe }}
     <footer class="post-footer">
       <a class="back" href="/#recent" data-pagefind-ignore>← 글 목록</a>
