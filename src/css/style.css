@@ -146,17 +146,21 @@ a[href]:hover,.post-body a[href]:hover,.tag-filter:hover { color:var(--active) }
 .post-body strong { color:var(--text); font-weight:660 }
 .post-body figure,.post-body .caption { letter-spacing:normal; word-break:normal; text-wrap:wrap; font-variant-numeric:normal }
 .post-body figure+h2 { margin-top:30px }
-:is(.post-body a:where(:not(.bookmark,.tag,.github-preview,.link-mention)),.tag-filter) {
+:is(.post-body a:where(:not(.bookmark,.tag,.github-preview,.link-mention)),.tag-filter),
+.post-body .mention-title {
   color:color-mix(in srgb,var(--body) 55%,var(--text));
   text-decoration:underline;
   text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);
   text-decoration-thickness:1px;
   text-underline-offset:4px;
 }
-:is(.post-body a:where(:not(.bookmark,.tag,.github-preview,.link-mention)),.tag-filter):hover {
+:is(.post-body a:where(:not(.bookmark,.tag,.github-preview,.link-mention)),.tag-filter):hover,
+.post-body .link-mention:hover .mention-title {
+  color:var(--active);
   text-decoration-color:currentColor;
   text-decoration-thickness:1.5px;
 }
+.post-body .link-mention:hover .mention-provider { color:inherit }
 .post-footer { margin-top:3em; padding:24px 0; display:flex; flex-wrap:wrap; gap:17px; align-items:center; justify-content:space-between; font-size:14px; color:var(--muted) }
 @media(max-width:1080px) {
   .page-layout { display:block; max-width:calc(var(--article-width) + 48px); padding-inline:24px; margin:auto }
