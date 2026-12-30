@@ -71,7 +71,7 @@ button:disabled { cursor:default }
 .post-byline { display:flex; align-items:center; flex-wrap:wrap; gap:inherit }
 .post-meta .card-tags { grid-column:1/-1; font-size:inherit }
 .category-crumb { color:var(--active); display:inline-flex; align-items:center; gap:6px; font-weight:550 }
-.card-tags { display:flex; gap:0 13px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:13px; letter-spacing:-.006em }
+.card-tags { display:flex; gap:0 13px; align-items:center; flex-wrap:wrap; font-size:13px; letter-spacing:-.006em }
 .tag-filter { max-width:100%; min-height:24px; line-height:1.5; overflow-wrap:anywhere; word-break:keep-all }
 .tag-filter::before { content:"#" }
 @media(max-width:900px) { .page-width { padding-inline:48px } }
@@ -145,14 +145,14 @@ button:disabled { cursor:default }
 .post-body strong { color:var(--text); font-weight:660 }
 .post-body figure,.post-body .caption { letter-spacing:normal; word-break:normal; text-wrap:wrap; font-variant-numeric:normal }
 .post-body figure+h2 { margin-top:30px }
-.post-body a:not(.bookmark,.tag,.github-preview,.link-mention) {
+:is(.post-body a:not(.bookmark,.tag,.github-preview,.link-mention),.tag-filter) {
   color:color-mix(in srgb,var(--body) 55%,var(--text));
   text-decoration:underline;
   text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);
   text-decoration-thickness:1px;
   text-underline-offset:4px;
 }
-.post-body a:not(.bookmark,.tag,.github-preview,.link-mention):hover {
+:is(.post-body a:not(.bookmark,.tag,.github-preview,.link-mention),.tag-filter):hover {
   color:var(--text);
   text-decoration-color:currentColor;
   text-decoration-thickness:1.5px;
